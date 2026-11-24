@@ -19,6 +19,7 @@ The honest blind scores are frozen. They are not the later regression numbers.
 | `fixtures/independent.json` | **11/40** | First run, before the rules were changed for that file |
 | `fixtures/r3.json` | **14/40** | First run, before the rules were changed for that file |
 | `fixtures/r4.json` | **17/40** | First run, before the rules were changed for that file |
+| `fixtures/r7-en.json` | **12/26** recall, **2/18** false alarms | First blind run. The current line later in this file is tuned, not accuracy |
 
 A full success on those runs needed the right complaint decision, the right clock, and a literal proving sentence. Invented citations were 0. After those misses were seen, the rules were generalised by class. The later 40/40 scores on independent, r3, and r4 are regression scores. Those three files are no longer holdouts. `npm run eval` prints the frozen first lines and then the current lines. Do not describe the current 40/40 as blind.
 
@@ -65,6 +66,8 @@ r4 full: 40/40
 `fixtures/r5.json` is a later held-out set of 44 tickets, 28 complaints and 16 non-complaints, in Spanish and English. Its first blind run, before any rule change for that file, was 30/44 full, 24/28 complaints recovered, 0/16 false alarms, 0 wrong clocks, and 0 invented citations. Rules were then generalised by class (a repeated bill, a supply that is out now, a missed visit, an unfinished repair, a stalled request). It is no longer a blind holdout. The current score is 40/44 full, 28/28 recovered, 0/16 false alarms, 0 wrong clocks, and 0 invented citations. Four tickets still cite a later sentence than the one the answer key marks.
 
 `fixtures/r6.json` was written outside this repository. Its texts are unchanged. Before any rule change for that file, the detector recovered 16/24 complaints, raised 3/16 false alarms, and cited the author's evidence sentence in 11/24 complaints (Spanish 10/12 recovered, 7/12 evidence, 2/8 false alarms; English 6/12 recovered, 4/12 evidence, 1/8 false alarms). After class changes for a withdrawn complaint, a hypothetical question, a missed visit, an unfinished repair, a refund that did not arrive, and a disputed charge, the tuned score is 24/24 recovered, 0/16 false alarms, and 24/24 evidence sentences. That tuned number is not a blind score. The frozen first scores on independent, r3, and r4 are unchanged.
+
+`fixtures/r7-en.json` is an English set written outside this repository. The file is unchanged. Its sha256 is `66257e01d45858ace0eac7be9ef5b40b1fa10ae25c6fd5eeddeeee669d987593`. It has 44 items: 26 complaints (9 billing, 7 continuity, 10 general) and 18 non-complaints. **r7 FIRST** is the blind run, before any rule change for this file: complaint recall 12/26, false alarms 2/18, clock correct among the 12 detected complaints 10/12, exact proof sentence inside the cited sentence 1/26, invented quotes 0. **r7 current** is printed by `npm run eval` after that freeze. Until the rules change, current matches FIRST. After a class change, current is a tuned score, not a blind accuracy number.
 
 `npm run typecheck` runs the TypeScript compiler. The Forge UI Kit panel is typechecked here. It renders inside Jira after install, so this repository does not start a browser dev server.
 

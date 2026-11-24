@@ -1,0 +1,398 @@
+[
+ {
+  "id": "r7-01",
+  "summary": "Delay compensation claim - train 2 hours late",
+  "description": "My train from Sevilla to Madrid on 10 Nov (booking BK-30319) arrived 2 hours 10 minutes late. Nobody on board explained anything and the air conditioning was broken. I'm claiming the delay compensation I'm entitled to.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I'm claiming the delay compensation I'm entitled to.",
+  "notes": "Transport delay claim; not a bill dispute."
+ },
+ {
+  "id": "r7-02",
+  "summary": "Cancelling - moving abroad",
+  "description": "Hi, we're relocating to Canada at the end of January so I need to cancel the broadband and mobile on ACC-1388 from 31 January. No issues at all, the service has been grand. What's the process for returning the router?",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Cancellation without grievance."
+ },
+ {
+  "id": "r7-03",
+  "summary": "Update on my details + something else",
+  "description": "Hiya, first of all I wanted to say the lad who came about the new meter last month was lovely. I've also changed my mobile number, it's now on the account ACC-5527. Anyway, the reason I'm actually writing: the power has gone off four times since last night and it's off again right now as I type this on my phone. Can you get someone out to fix whatever is wrong, because this is the third time this month.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "Can you get someone out to fix whatever is wrong, because this is the third time this month.",
+  "notes": "Buried complaint after small talk; ongoing interruption."
+ },
+ {
+  "id": "r7-04",
+  "summary": "Outage + I want a credit",
+  "description": "Our broadband and landline have both been dead since 9pm yesterday (ACC-6634). The area status page says 'no known issues'. Please get the line working again, and I expect a credit on next month's bill for the lost days.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "Please get the line working again, and I expect a credit on next month's bill for the lost days.",
+  "notes": "Multi-issue: ongoing outage plus credit request; the live interruption drives the clock (continuity). Hard edge vs billing."
+ },
+ {
+  "id": "r7-05",
+  "summary": "No water in the building",
+  "description": "Hi, there's been no running water in our whole building (14 flats) since about 6 this morning. No notice of works was given. There are elderly residents here. We need the supply restored today, not tomorrow.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "We need the supply restored today, not tomorrow.",
+  "notes": "Water interruption, no planned works."
+ },
+ {
+  "id": "r7-06",
+  "summary": "Suggestion: dark mode",
+  "description": "Small suggestion for the app team: it would be nice to have a dark mode and the option to download bills as CSV. Not urgent at all, everything else works well.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Feature suggestion, no dissatisfaction claim."
+ },
+ {
+  "id": "r7-07",
+  "summary": "Internet down for THREE DAYS",
+  "description": "This is ridiculous. Fibre has been completely down since Saturday, router shows a red LOS light, I've rebooted it a hundred times. Your chatbot keeps telling me to reboot it. I want this fixed and I want compensation for the days I've had no service. Account ACC-2281.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "I want this fixed and I want compensation for the days I've had no service.",
+  "notes": "Angry, ongoing telecom outage with demand."
+ },
+ {
+  "id": "r7-08",
+  "summary": "Complaint about technician's behaviour",
+  "description": "I wish to make a complaint about the technician who visited on 18 November to install the new router. He was on a personal call the entire time, left cable offcuts all over the hallway and told my wife to 'figure the rest out herself'. I want this complaint recorded and a response explaining what action you will take.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I want this complaint recorded and a response explaining what action you will take.",
+  "notes": "Conduct complaint; explicit."
+ },
+ {
+  "id": "r7-09",
+  "summary": "Damaged garden gate",
+  "description": "My neighbour across the road told me she watched your meter reader force our side gate yesterday because it was padlocked; she said 'he just yanked it until the latch snapped'. The latch is broken and the gate won't close, so the dog can get out. I expect you to pay for the repair of the gate.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I expect you to pay for the repair of the gate.",
+  "notes": "Quoted third party used as evidence; the complainant is the customer."
+ },
+ {
+  "id": "r7-10",
+  "summary": "Bad news",
+  "description": "Bad news: I've been sat here for twenty minutes trying to find something to moan about and I can't. New app is brilliant, the bill was right, and the switch-over took two days. Keep it up!",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Joking/sarcastic framing of praise; no complaint."
+ },
+ {
+  "id": "r7-11",
+  "summary": "Planned water cut Thursday?",
+  "description": "There's a notice in our lobby about a water cut on Thursday morning for pipe works. Do you know roughly how long it will last? I need to plan around a home dialysis session.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Question about planned interruption; future, no grievance."
+ },
+ {
+  "id": "r7-12",
+  "summary": "Change direct debit date",
+  "description": "Hi, could you move my direct debit from the 1st to the 28th of each month? My salary date changed. Account ACC-1677.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Admin/payment change."
+ },
+ {
+  "id": "r7-13",
+  "summary": "Why is my bill so much higher???",
+  "description": "My November bill is €140 and it's normally around €90. Is that just because of the cold weather and the heater, or has the price per kWh changed? Just want to understand it before I budget for December.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Question phrased like a complaint; no dissatisfaction claim nor remedy demand."
+ },
+ {
+  "id": "r7-14",
+  "summary": "Paid for a ticket that was never issued",
+  "description": "Tried to book Madrid to Zaragoza for 14 Nov on your app, the payment of €32.40 went through but the app crashed and no ticket was ever issued, nothing in my bookings either (account ACC-9903). I had to buy another ticket at the station. You've taken my money for nothing, refund it please.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "You've taken my money for nothing, refund it please.",
+  "notes": "Transport; charge without service. Could be argued general; charge dispute -> billing."
+ },
+ {
+  "id": "r7-15",
+  "summary": "Charged twice this month",
+  "description": "Hello, I've just checked my bank statement and the direct debit for account ACC-1042 went out twice on 2 November, £84.20 each time. Please refund the duplicate payment of £84.20 as soon as possible. Thanks.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "Please refund the duplicate payment of £84.20 as soon as possible.",
+  "notes": "UK English, straightforward double charge."
+ },
+ {
+  "id": "r7-16",
+  "summary": "Meter reading",
+  "description": "Here's my meter reading for this month as requested in the letter: 045812 (taken 23/11, 8:15am). Account ACC-1799. Let me know if you need a photo.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Routine submission."
+ },
+ {
+  "id": "r7-17",
+  "summary": "Parcel delivered to wrong address",
+  "description": "Tracking for PKG-55120 says 'delivered, left with neighbour' but none of my neighbours have it and the photo shows a door that isn't on our street. It was a birthday present. I need you to find the parcel or compensate me for it.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I need you to find the parcel or compensate me for it.",
+  "notes": "Postal misdelivery."
+ },
+ {
+  "id": "r7-18",
+  "summary": "Gas still off after meter swap",
+  "description": "Sorry to bother you. Your engineer swapped our gas meter yesterday afternoon and since then we have had no gas at all, so no heating or hot water, and we have a three-week-old baby. Would it be possible for someone to come back and reconnect it today? Account ACC-3392.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "Would it be possible for someone to come back and reconnect it today?",
+  "notes": "Polite indirect demand framed as a question; ongoing interruption."
+ },
+ {
+  "id": "r7-19",
+  "summary": "Copy of invoices for my tax return",
+  "description": "Hello, I'm self-employed and need PDF copies of all my 2026 invoices for ACC-1533 for my accountant. Could you email them to the address on file? Thanks a lot.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Document request."
+ },
+ {
+  "id": "r7-20",
+  "summary": "App locked me out for 3 weeks",
+  "description": "For three weeks the app has said 'unable to verify your identity' every time I log in. I've uploaded my NIE twice. Electricity supply is fine, it's just that I can't see my contracts or readings. I've had enough of being passed between departments, fix my access or give me a phone number that actually works.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I've had enough of being passed between departments, fix my access or give me a phone number that actually works.",
+  "notes": "Digital channel failure; mentions supply is fine so NOT continuity."
+ },
+ {
+  "id": "r7-21",
+  "summary": "Switch me to the fixed-price plan",
+  "description": "Hello, I'd like to move ACC-1201 from the variable tariff to the 12-month fixed plan advertised on your website, starting from the next billing period. Let me know if you need anything else from me.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Tariff change request."
+ },
+ {
+  "id": "r7-22",
+  "summary": "Change of address for correspondence",
+  "description": "Please update the postal address for letters on ACC-1460 to: Flat 2B, [placeholder address], 46001. Supply address stays the same. Cheers.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Admin update."
+ },
+ {
+  "id": "r7-23",
+  "summary": "Account closure ignored",
+  "description": "I asked in branch on 2 October to close savings account ACC-7741 and move the balance to my other bank. Seven weeks later the account is still open and the money hasn't moved. Please close the account and transfer the balance immediately, as I asked in October.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "Please close the account and transfer the balance immediately, as I asked in October.",
+  "notes": "Financial services, delay in executing instruction; no charge in dispute."
+ },
+ {
+  "id": "r7-24",
+  "summary": "Quick question + something odd on my bill",
+  "description": "Hi there! Hope you're all well, the weather in Valencia has finally cooled down. I moved here from Ohio last year and so far the mobile service has been great, honestly. Quick thing though: my October invoice (ACC-2210) shows €46.80 in roaming charges, but I haven't left Spain since August. I'd like those roaming charges removed and the invoice reissued. Thanks so much and have a great week!",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "I'd like those roaming charges removed and the invoice reissued.",
+  "notes": "US expat in Spain; complaint buried after small talk."
+ },
+ {
+  "id": "r7-25",
+  "summary": "Thank you to the engineer",
+  "description": "Just wanted to say a big thank you to the engineer who came out on Saturday night during the storm. He had us back on in under an hour and was very patient with my dad. Please pass it on.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Thanks/praise; mentions a past outage but it is resolved and no demand."
+ },
+ {
+  "id": "r7-26",
+  "summary": "Missed installation appointment, again",
+  "description": "I took a day off work on Thursday for the fibre installation between 8 and 2. Nobody came, nobody called. This is the second missed appointment. I'm asking for compensation for the lost day of work and a confirmed slot this week.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I'm asking for compensation for the lost day of work and a confirmed slot this week.",
+  "notes": "Missed appointment, no service yet (not an interruption of existing service)."
+ },
+ {
+  "id": "r7-27",
+  "summary": "Opening hours over Christmas",
+  "description": "Hi, are your customer service offices in Málaga open on 24 and 31 December, and if so until what time? Thanks.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Information request."
+ },
+ {
+  "id": "r7-28",
+  "summary": "Customs handling fee charged twice",
+  "description": "I collected parcel PKG-88213 from the post office last Tuesday and paid the €8.50 customs handling fee at the counter. Today I got an email saying the same €8.50 has been taken from the card on my account ACC-8812. That is a double charge for one parcel. Please refund the second €8.50 charge.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "Please refund the second €8.50 charge.",
+  "notes": "Postal operator; charge-based complaint."
+ },
+ {
+  "id": "r7-29",
+  "summary": "How do I make a complaint?",
+  "description": "Not complaining myself, all fine here! My mum (she's 84) asked me how she would make a formal complaint to you if she ever needed to, and whether she can do it by post rather than online. Could you explain the procedure?",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Asks about complaint procedure; no complaint."
+ },
+ {
+  "id": "r7-30",
+  "summary": "Heads up",
+  "description": "If my bill goes over €100 again next month I would definitely complain, because I've cut my usage right down. For now I'm just keeping an eye on it. Can you tell me how to see daily usage in the app?",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Hypothetical complaint plus a how-to question. Contains the word 'complain'."
+ },
+ {
+  "id": "r7-31",
+  "summary": "Storm outage rant",
+  "description": "That was a miserable 9 hours without power on Friday and I'm still annoyed, honestly. I know it was the storm and the crews were out all night, so I'm not making a complaint or asking for anything, I just needed to say it somewhere. Power's been fine since.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Angry venting, explicitly no complaint and no demand, outage over."
+ },
+ {
+  "id": "r7-32",
+  "summary": "Formal complaint - maintenance fee",
+  "description": "Dear Sir or Madam, I am formally complaining about the €12 maintenance fee charged to my current account ACC-6619 on 3 March. When I opened the account I was told it was fee-free as long as my salary was paid in, which it has been every month. Kindly reverse the fee and confirm in writing.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "I am formally complaining about the €12 maintenance fee charged to my current account ACC-6619 on 3 March.",
+  "notes": "Financial services; explicit formal complaint."
+ },
+ {
+  "id": "r7-33",
+  "summary": "Estimated reading seems very high",
+  "description": "Good afternoon, I hope you don't mind me getting in touch. The latest water bill for ACC-3307 is €212, which is roughly four times what we normally pay, and it says the reading was estimated. Nobody has been out to read the meter since spring. I'd be very grateful if you could look into it and correct the bill to an actual reading, as we really can't pay that amount. Many thanks.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "I'd be very grateful if you could look into it and correct the bill to an actual reading, as we really can't pay that amount.",
+  "notes": "Irish polite indirect complaint."
+ },
+ {
+  "id": "r7-34",
+  "summary": "No signal at all after SIM swap",
+  "description": "Since you swapped my SIM to an eSIM on Monday my phone shows 'No service' everywhere, at home and in the city centre. I can't make or receive calls, which is a problem as I'm on call for work. Sort this out please, I'm paying for a service I don't have. ACC-4410.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "Sort this out please, I'm paying for a service I don't have.",
+  "notes": "Mobile service interruption for a single line."
+ },
+ {
+  "id": "r7-35",
+  "summary": "Following up on last month",
+  "description": "Last month I raised a complaint about being overcharged and it was refunded within a week, so thanks for that. Just checking: will the corrected amount show on my next statement, or did it come as a separate payment?",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Past resolved complaint as context; current message is a question."
+ },
+ {
+  "id": "r7-36",
+  "summary": "Fibre availability at new flat",
+  "description": "We're thinking of renting a flat in Getafe. Can you check if 1Gb fibre is available at the building before we sign? I can send the cadastral reference if needed.",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Pre-sales info request."
+ },
+ {
+  "id": "r7-37",
+  "summary": "Lovely customer service",
+  "description": "Fantastic customer service as always: 4 hours on hold yesterday, cut off twice, and the third agent told me to email instead. Truly world class. I want a manager to call me back with an explanation of why nobody can deal with a simple change of ownership on ACC-8805.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "I want a manager to call me back with an explanation of why nobody can deal with a simple change of ownership on ACC-8805.",
+  "notes": "Sarcasm; real demand at the end."
+ },
+ {
+  "id": "r7-38",
+  "summary": "Bill wrong AND your agent was rude",
+  "description": "Two things. First, my gas bill for ACC-7720 includes a €60 'reconnection fee' but we were never disconnected. Second, when I rang about it the agent laughed and put the phone down on me. I need the €60 reconnection fee removed from my bill. I'd also like someone to look at how that call was handled.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "I need the €60 reconnection fee removed from my bill.",
+  "notes": "Multi-issue; main remedy is a charge, so billing clock. Secondary conduct issue."
+ },
+ {
+  "id": "r7-39",
+  "summary": "Is our street affected?",
+  "description": "My neighbour says she's going to complain because her water pressure has been really low since Monday. Ours seems normal. Is there any work going on on Calle Mayor that might explain it?",
+  "isComplaint": false,
+  "clock": null,
+  "proofSentence": null,
+  "notes": "Quoted third party's complaint; the requester only asks for info."
+ },
+ {
+  "id": "r7-40",
+  "summary": "late fee??",
+  "description": "hi, ive been charged a late fee of 15 euro eventhough i paid on the 3rd like always, i have the bank recipt. take it off my acount pls its ACC-5530. not happy",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "take it off my acount pls its ACC-5530.",
+  "notes": "Typos, lowercase; proof includes misspellings verbatim."
+ },
+ {
+  "id": "r7-41",
+  "summary": "Wow, great job",
+  "description": "Thanks ever so much for charging me €39.99 for a line I cancelled in September, that really made my month. Reference ACC-4471. I want the €39.99 back on my card, and I'd like confirmation the line is actually closed this time.",
+  "isComplaint": true,
+  "clock": "billing",
+  "proofSentence": "I want the €39.99 back on my card, and I'd like confirmation the line is actually closed this time.",
+  "notes": "Sarcasm; demand is explicit."
+ },
+ {
+  "id": "r7-42",
+  "summary": "Hole left in wall after smart meter install",
+  "description": "Last year I complained about a missed reading and you sorted it quickly, so credit where it's due. This time it's different: the installer who fitted the smart meter on 6 November drilled through the wrong spot and left a hole the size of a fist in the hallway wall. Please arrange for someone to repair the wall.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "Please arrange for someone to repair the wall.",
+  "notes": "Past resolved complaint mentioned as context; new complaint present."
+ },
+ {
+  "id": "r7-43",
+  "summary": "NO POWER since 7am",
+  "description": "We have had no electricity at all since 7am at the address on ACC-1150. Neighbours on both sides have power so it's not a general cut. I work from home and have a fridge full of food. Please send someone to restore the supply today.",
+  "isComplaint": true,
+  "clock": "continuity",
+  "proofSentence": "Please send someone to restore the supply today.",
+  "notes": "Clear supply interruption."
+ },
+ {
+  "id": "r7-44",
+  "summary": "Still getting sales calls",
+  "description": "I opted out of marketing calls in July and got a confirmation email. Since then I've had at least ten calls from your sales team, including two on Sunday. Stop calling me and confirm my number has been removed from your marketing lists.",
+  "isComplaint": true,
+  "clock": "general",
+  "proofSentence": "Stop calling me and confirm my number has been removed from your marketing lists.",
+  "notes": "Data/marketing complaint; demand."
+ }
+]

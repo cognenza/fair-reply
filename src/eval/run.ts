@@ -265,6 +265,51 @@ export const R4_SCORE_BEFORE = {
  * that used its misses. Evidence is correct only when the cited sentence
  * contains the author's complaintSentence. Not recomputed.
  */
+/**
+ * First blind score of fixtures/r7-en.json, recorded before any rule change
+ * that used its misses. Clock is counted only among detected complaints.
+ * An exact quote is a cited sentence that contains the proof sentence.
+ * Not recomputed.
+ */
+export const R7_SCORE_BEFORE = {
+  recall: '12/26',
+  falseAlarms: '2/18',
+  clockCorrect: '10/12',
+  exactQuote: '1/26',
+  invented: '0',
+  misses: [
+    'r7-01 not-detected',
+    'r7-03 not-detected',
+    'r7-04 not-detected',
+    'r7-05 wrong citation',
+    'r7-07 not-detected',
+    'r7-08 not-detected',
+    'r7-09 not-detected',
+    'r7-14 wrong citation',
+    'r7-15 wrong citation',
+    'r7-17 not-detected',
+    'r7-18 wrong citation',
+    'r7-20 not-detected',
+    'r7-23 not-detected',
+    'r7-24 wrong citation',
+    'r7-26 wrong citation',
+    'r7-28 wrong citation',
+    'r7-29 false alarm',
+    'r7-31 false alarm',
+    'r7-33 not-detected',
+    'r7-34 wrong clock',
+    'r7-34 wrong citation',
+    'r7-37 wrong clock',
+    'r7-37 wrong citation',
+    'r7-38 wrong citation',
+    'r7-40 not-detected',
+    'r7-41 not-detected',
+    'r7-42 not-detected',
+    'r7-43 wrong citation',
+    'r7-44 not-detected',
+  ].join('; '),
+} as const;
+
 export const R6_SCORE_BEFORE = {
   recovered: '16/24',
   falseAlarms: '3/16',
@@ -468,7 +513,79 @@ export function scoreR6(file = path.join(process.cwd(), 'fixtures', 'r6.json')):
   };
 }
 
-export function runEval(): { original: EvalReport; hard: EvalReport; independent: IndependentReport; r3: R3Report; r4: R3Report; r5: R3Report; r6: R6Report } {
+export interface R7Row {
+  id: string;
+  summary: string;
+  description: string;
+  isComplaint: boolean;
+  clock: 'billing' | 'continuity' | 'general' | null;
+  proofSentence: string | null;
+}
+
+export interface R7Report {
+  recall: number;
+  complaints: number;
+  falseAlarms: number;
+  negatives: number;
+  clockCorrect: number;
+  detected: number;
+  exactQuote: number;
+  invented: number;
+  misses: string[];
+}
+
+/**
+ * Score fixtures/r7-en.json without rewriting the ticket text.
+ * continuity is the outage clock. An exact quote contains the proof sentence.
+ * Clock is counted only among complaints the detector found.
+ */
+export function scoreR7(file = path.join(process.cwd(), 'fixtures', 'r7-en.json')): R7Report {
+  const rows = JSON.parse(readFileSync(file, 'utf8')) as R7Row[];
+  const misses: string[] = [];
+  let recall = 0;
+  let complaints = 0;
+  let falseAlarms = 0;
+  let negatives = 0;
+  let clockCorrect = 0;
+  let detected = 0;
+  let exactQuote = 0;
+  let invented = 0;
+  for (const row of rows) {
+    const text = `${row.summary}\n${row.description}`;
+    const actual = detectByRules(text);
+    const expectedCategory = row.clock === 'billing' ? 'billing' : row.clock === 'continuity' ? 'outage' : row.clock === 'general' ? 'general' : 'none';
+    const literal = actual.quote == null || text.includes(actual.quote);
+    if (!literal) invented += 1;
+    const exact = Boolean(
+      row.proofSentence
+      && actual.quote
+      && literal
+      && actual.quote.includes(row.proofSentence),
+    );
+    if (row.isComplaint) {
+      complaints += 1;
+      if (exact) exactQuote += 1;
+      if (actual.isComplaint) {
+        recall += 1;
+        detected += 1;
+        if (actual.category === expectedCategory) clockCorrect += 1;
+        else misses.push(`${row.id} wrong clock`);
+        if (!exact) misses.push(`${row.id} wrong citation`);
+      } else {
+        misses.push(`${row.id} not-detected`);
+      }
+    } else {
+      negatives += 1;
+      if (actual.isComplaint) {
+        falseAlarms += 1;
+        misses.push(`${row.id} false alarm`);
+      }
+    }
+  }
+  return { recall, complaints, falseAlarms, negatives, clockCorrect, detected, exactQuote, invented, misses };
+}
+
+export function runEval(): { original: EvalReport; hard: EvalReport; independent: IndependentReport; r3: R3Report; r4: R3Report; r5: R3Report; r6: R6Report; r7: R7Report } {
   const original = scoreFixtures(loadFixtures(path.join(process.cwd(), 'fixtures', 'tickets.json')));
   const hard = scoreFixtures(loadFixtures(path.join(process.cwd(), 'fixtures', 'hard.json')));
   const independent = scoreIndependent();
@@ -476,6 +593,7 @@ export function runEval(): { original: EvalReport; hard: EvalReport; independent
   const r4 = scoreR3(path.join(process.cwd(), 'fixtures', 'r4.json'));
   const r5 = scoreR3(path.join(process.cwd(), 'fixtures', 'r5.json'));
   const r6 = scoreR6();
+  const r7 = scoreR7();
   console.log(`Fair Reply rules detector (fixtures): ${original.line}`);
   console.log(`Fair Reply rules detector (hard): ${hard.line}`);
   console.log(`Fair Reply independent (full): ${independent.line}`);
@@ -519,8 +637,22 @@ export function runEval(): { original: EvalReport; hard: EvalReport; independent
   console.log(`r6 en recovered: ${r6.en.recovered}/${r6.en.complaints} evidence ${r6.en.evidence}/${r6.en.complaints} false alarms ${r6.en.falseAlarms}/${r6.en.negatives}`);
   if (r6.misses.length === 0) console.log('r6 misses: none');
   else console.log(`r6 misses: ${r6.misses.join('; ')}`);
+  console.log(`r7 FIRST recall: ${R7_SCORE_BEFORE.recall}`);
+  console.log(`r7 FIRST false alarms: ${R7_SCORE_BEFORE.falseAlarms}`);
+  console.log(`r7 FIRST clock among detected: ${R7_SCORE_BEFORE.clockCorrect}`);
+  console.log(`r7 FIRST exact quote: ${R7_SCORE_BEFORE.exactQuote}`);
+  console.log(`r7 FIRST invented: ${R7_SCORE_BEFORE.invented}`);
+  console.log(`r7 FIRST misses: ${R7_SCORE_BEFORE.misses}`);
+  console.log('r7 current is the tuned score. It is not a blind accuracy number.');
+  console.log(`r7 current recall: ${r7.recall}/${r7.complaints}`);
+  console.log(`r7 current false alarms: ${r7.falseAlarms}/${r7.negatives}`);
+  console.log(`r7 current clock among detected: ${r7.clockCorrect}/${r7.detected}`);
+  console.log(`r7 current exact quote: ${r7.exactQuote}/${r7.complaints}`);
+  console.log(`r7 current invented: ${r7.invented}`);
+  if (r7.misses.length === 0) console.log('r7 current misses: none');
+  else console.log(`r7 current misses: ${r7.misses.join('; ')}`);
   for (const failure of [...original.failures, ...hard.failures]) {
     console.log(`${failure.id} expected ${JSON.stringify(failure.expected)} actual ${JSON.stringify(failure.actual)}`);
   }
-  return { original, hard, independent, r3, r4, r5, r6 };
+  return { original, hard, independent, r3, r4, r5, r6, r7 };
 }

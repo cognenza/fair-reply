@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { R3_SCORE_BEFORE, R4_SCORE_BEFORE, R5_SCORE_BEFORE, R6_SCORE_BEFORE, loadFixtures, runEval } from '../src/eval/run';
+import { R3_SCORE_BEFORE, R4_SCORE_BEFORE, R5_SCORE_BEFORE, R6_SCORE_BEFORE, R7_SCORE_BEFORE, loadFixtures, runEval } from '../src/eval/run';
 
 describe('fixture eval', () => {
   it('prints original, hard, and independent scores', () => {
@@ -19,7 +19,7 @@ describe('fixture eval', () => {
       expect(fixtures.filter((ticket) => ticket.lang === 'en')).toHaveLength(15);
     }
 
-    const { original, hard, independent, r3, r4, r5, r6 } = runEval();
+    const { original, hard, independent, r3, r4, r5, r6, r7 } = runEval();
     expect(original.passed).toBeGreaterThanOrEqual(28);
     expect(hard.passed).toBeGreaterThanOrEqual(27);
     expect(original.line).toBe('30/30');
@@ -95,5 +95,20 @@ describe('fixture eval', () => {
     expect(r6.en.recovered).toBe(12);
     expect(r6.en.evidence).toBe(12);
     expect(r6.en.falseAlarms).toBe(0);
+    const r7Digest = createHash('sha256').update(readFileSync('fixtures/r7-en.json')).digest('hex');
+    expect(r7Digest).toBe('66257e01d45858ace0eac7be9ef5b40b1fa10ae25c6fd5eeddeeee669d987593');
+    expect(R7_SCORE_BEFORE.recall).toBe('12/26');
+    expect(R7_SCORE_BEFORE.falseAlarms).toBe('2/18');
+    expect(R7_SCORE_BEFORE.clockCorrect).toBe('10/12');
+    expect(R7_SCORE_BEFORE.exactQuote).toBe('1/26');
+    expect(R7_SCORE_BEFORE.invented).toBe('0');
+    expect(r7.complaints).toBe(26);
+    expect(r7.negatives).toBe(18);
+    expect(r7.recall).toBe(12);
+    expect(r7.falseAlarms).toBe(2);
+    expect(r7.detected).toBe(12);
+    expect(r7.clockCorrect).toBe(10);
+    expect(r7.exactQuote).toBe(1);
+    expect(r7.invented).toBe(0);
   });
 });
