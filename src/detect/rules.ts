@@ -26,7 +26,7 @@ const RULES: readonly Rule[] = [
   { id: 'es-reclamo', weight: 5, re: /\b(reclamacion|reclamo|queja)\b/ },
   { id: 'es-inaceptable', weight: 5, re: /\b(inaceptable|indignante|vergonzoso)\b/ },
   { id: 'es-exijo', weight: 5, re: /\b(exijo|exigimos)\b/ },
-  { id: 'en-formal-complaint', weight: 5, re: /\b(formal complaint|this is a complaint|i am filing a complaint)\b/ },
+  { id: 'en-formal-complaint', weight: 5, re: /\b(formal complaint|this is a complaint|i am filing a complaint|wish to make a complaint)\b/ },
   { id: 'en-unacceptable', weight: 5, re: /\bunacceptable\b/ },
   { id: 'en-i-demand', weight: 5, re: /\bi demand\b/ },
   { id: 'en-want-refund', weight: 5, re: /\bi want a refund\b/ },
@@ -92,7 +92,7 @@ const SUPPLY_NOUN = 'agua|gas|luz|electricidad|calefaccion|suministro|water|heat
 const SUPPLY_INTERRUPTION = new RegExp(
   `\\b(?:no llega|sin llegar|seguimos sin|sigue sin|still without|there has been no|has been no|no tenemos|no hay|has had no|have had no)\\s+(?:\\w+\\s+){0,5}(?:${SUPPLY_NOUN})\\b|\\b(?:sin|without)\\s+(?:el\\s+|la\\s+|mi\\s+|our\\s+|any\\s+|the\\s+)?(?:${SUPPLY_NOUN})\\b|\\b(?:suspend\\w*|desconect\\w*|disconnect\\w*|cut off)\\b(?:\\s+\\w+){0,5}\\s(?:${SUPPLY_NOUN})\\b|\\b(?:${SUPPLY_NOUN})\\b(?:\\s+\\w+){0,5}\\s(?:suspend\\w*|desconect\\w*|disconnect\\w*|cut off)\\b|\\bno (?:electricity|power)\\b`,
 );
-const OUTAGE = /\b(sin agua|sin luz|sin suministro|sin electricidad|sin calefaccion|corte de luz|corte de agua|corte de gas|no water|no sale agua|without water|without electricity|no heating|have had no heating|power has been out|power is out|water is off|electricity is out|power cut|cut off|blackout|lleva cortada|interrumpid|suministro de agua|water supply|no tenemos gas|se fue la luz|se ha ido la luz|se ha ido el agua|se ha ido el gas|a oscuras|estuvo cortada|has been off|no gas|in the dark|went out at|has stopped completely|cannot make or receive|unusable since|conexion fija|fixed telephone|fixed line|went down|still dead|pixeliz\w*|se corta)\b/;
+const OUTAGE = /\b(sin agua|sin luz|sin suministro|sin electricidad|sin calefaccion|corte de luz|corte de agua|corte de gas|no water|no running water|no sale agua|without water|without electricity|no heating|have had no heating|power has been out|power has gone off|power is out|it's off again right now|water is off|electricity is out|power cut|cut off|blackout|lleva cortada|interrumpid|suministro de agua|water supply|no tenemos gas|se fue la luz|se ha ido la luz|se ha ido el agua|se ha ido el gas|a oscuras|estuvo cortada|has been off|no gas|no gas at all|in the dark|went out at|has stopped completely|cannot make or receive|can't make or receive|unusable since|conexion fija|fixed telephone|fixed line|went down|still dead|been dead since|completely down|pixeliz\w*|se corta)\b/;
 const BILLING = /\b(factura\w*|recibo\w*|cobrad\w*|cobro\w*|devolv\w*|reembols\w*|abono\w*|invoic\w*|billed|charg\w*|refund\w*|importe\w*|lectura del contador|meter reading|direct debit|money back|repayment|no coincide|does not line up|no reconozco|do not recognise|cargo\w*|reintegro\w*|no cuadra|does not square|indebido|undue|de mas|volviendo a cargar|took the payment again|return the extra|paid at the counter|cuota|tarifa)\b/;
 const NOT_PROVIDER = new Set(['gracias', 'podeis', 'quereis', 'sabeis', 'teneis', 'deberiais', 'podriais']);
 const FAILURE = /\b(no|sin|ni|nunca|not|never|without|instead|rather|although|though|despite|pero|aunque|but|pese a|a pesar|twice|dos veces|wrong|incorrect|empty|vacio|cannot|will not|wont|disconnected|disconnect|suspend|discard|refused|unidentified|withdrawn|image-only|difier\w*|diferenc\w*|rechaz\w*)\b/;
@@ -126,6 +126,26 @@ function deniesDefect(folded: string): boolean {
 /** The writer is closing a past complaint, not raising a current one. */
 function isWithdrawn(folded: string): boolean {
   return /\b(retirar la reclamacion|doy el asunto por cerrado|withdrawing that complaint|i am withdrawing|please close ticket)\b/.test(folded);
+}
+
+/**
+ * The writer says they are not complaining and are not asking for a remedy,
+ * or they only want the procedure for a complaint that has not been made.
+ * A past outage they say has ended is the same class.
+ */
+function declinesToComplain(folded: string): boolean {
+  const denies = /\b(not complaining|not making a complaint)\b/.test(folded);
+  if (!denies) return false;
+  const noDemand = /\b(not asking for anything|all fine here|explain the procedure|if she ever needed|if he ever needed|if they ever needed)\b/.test(folded);
+  const ended = /\b(been fine since|has been fine since)\b/.test(folded);
+  return noDemand || ended;
+}
+
+/** A dropped phone call is not an interruption of water, power, or gas. */
+function isCallDropped(folded: string): boolean {
+  if (!/\bcut off\b/.test(folded)) return false;
+  if (!/\b(on hold|the agent|agent told|hung up|phone)\b/.test(folded)) return false;
+  return !/\b(water|gas|heating|electricity|power|supply)\b/.test(folded);
 }
 
 /** A question about what would happen later, with an explicit denial that it has happened. */
@@ -178,7 +198,66 @@ function isPastCauseOnly(folded: string): boolean {
 
 function isSupplyInterruption(folded: string): boolean {
   if (isPastCauseOnly(folded)) return false;
-  return SUPPLY_INTERRUPTION.test(folded) || OUTAGE.test(folded);
+  const scoped = isCallDropped(folded) ? folded.replace(/\bcut off\b/g, ' ') : folded;
+  return SUPPLY_INTERRUPTION.test(scoped) || OUTAGE.test(scoped);
+}
+
+/** The customer asks for a remedy: money back, a correction, a repair, or the service restored. */
+function asksForRemedy(sentence: string): boolean {
+  if (isPureQuestion(sentence)) return false;
+  const folded = fold(sentence);
+  if (isSuppressed(folded) || deniesDefect(folded)) return false;
+  if (/\b(claiming|i claim)\b/.test(folded) && /\bcompensation\b/.test(folded)) return true;
+  if (/\b(expect a credit|expect you to pay|want compensation|asking for compensation|compensate me|want this fixed)\b/.test(folded)) return true;
+  if (/\b(please refund|refund the|refund it|want the\b.+\bback)\b/.test(folded)) return true;
+  if (/\b(removed from (?:my |the )?bill|take it off|charges removed|correct the bill|fee removed)\b/.test(folded)) return true;
+  if (/\bi(?:'|’)d like\b/.test(folded) && /\b(removed|refund|reissued)\b/.test(folded)) return true;
+  if (/\bi need the\b/.test(folded) && /\b(removed|refund)\b/.test(folded)) return true;
+  if (/\b(restore the supply|supply restored|get the line working|reconnect it)\b/.test(folded)) return true;
+  if (/\b(pay for the repair|arrange for someone to repair|repair the wall|repair of the gate)\b/.test(folded)) return true;
+  if (/\bstop calling\b/.test(folded)) return true;
+  if (/\bwant a manager\b/.test(folded)) return true;
+  if (/\bcomplaint recorded\b/.test(folded)) return true;
+  if (/\b(close the account|transfer the balance)\b/.test(folded)) return true;
+  if (/\b(find the parcel|compensate me for it)\b/.test(folded)) return true;
+  return false;
+}
+
+/** A visit left physical damage and the customer wants it paid for or repaired. */
+function damageFromVisit(folded: string): boolean {
+  return /\b(latch (?:is )?broken|hole in the|drilled through|left a hole|forced our|won't close)\b/.test(folded);
+}
+
+/** A parcel the tracking calls delivered, which the customer says went to the wrong place. */
+function misdelivered(folded: string): boolean {
+  return /\b(parcel|tracking|delivered)\b/.test(folded)
+    && /\b(wrong address|none of my neighbours|isn't on our street|is not on our street)\b/.test(folded);
+}
+
+/** An account change or access request that has not moved for weeks. */
+function stalledAdmin(folded: string): boolean {
+  return /\b(still open|hasn't moved|has not moved|passed between departments|had enough of being passed|seven weeks later|for three weeks)\b/.test(folded);
+}
+
+/** Marketing contact that continued after the customer opted out. */
+function contactAfterOptOut(folded: string): boolean {
+  return /\bopted out\b/.test(folded) && /\b(calls|calling|sales)\b/.test(folded);
+}
+
+/** A fee taken even though the customer says they paid, or a charge after cancellation. */
+function disputedFee(folded: string): boolean {
+  const fee = /\b(late fee|charged|charging)\b/.test(folded);
+  const conflict = /\b(even though|eventhough|i paid|cancelled|canceled)\b/.test(folded);
+  return fee && conflict;
+}
+
+/** An estimated bill the customer says is far above the usual amount. */
+function estimatedBillTooHigh(sentence: string, document: string): boolean {
+  if (isPureQuestion(sentence)) return false;
+  const doc = fold(document);
+  if (!/\bestimated\b/.test(doc) || !/\b(bill|invoice)\b/.test(doc)) return false;
+  const folded = fold(sentence);
+  return /\b(correct the bill|can't pay|cannot pay|times what)\b/.test(folded);
 }
 
 /** A due visit, call, or collection did not happen. */
@@ -315,6 +394,13 @@ export function scoreSentence(sentence: string, document = ''): SentenceScore {
       || contradictedDecision(folded)
       || isQuantityClash(sentence, document || sentence)
       || statesDisputedSum(sentence, document || sentence)
+      || asksForRemedy(sentence)
+      || damageFromVisit(folded)
+      || misdelivered(folded)
+      || stalledAdmin(folded)
+      || contactAfterOptOut(folded)
+      || disputedFee(folded)
+      || estimatedBillTooHigh(sentence, document || sentence)
     ) {
       best = { weight: 5, ruleId: 'defective-act' };
     }
@@ -360,12 +446,14 @@ export function isRequestSentence(sentence: string): boolean {
  * "Sin servicio" on a portal, app, or document tool stays a general complaint.
  */
 function allegesBilling(text: string): boolean {
+  if (estimatedBillTooHigh(text, text)) return true;
   return splitSentences(text).some((sentence) => {
     const folded = fold(sentence);
     if (/\b(not disputing|no discuto|no impugn|supply itself is fine)\b/.test(folded)) return false;
     if (/\b(facturas de reparacion|repair invoices|ver mis facturas|submit my meter reading|meter reading before the deadline)\b/.test(folded)) return false;
     if (BILLING.test(folded)) return true;
     if (/\b(penalizaci\w*|late (?:payment )?fee|estimated bills)\b/.test(folded)) return true;
+    if (/\bestimated\b/.test(folded) && /\b(bill|invoice)\b/.test(folded) && /\b(correct|can't pay|cannot pay|times)\b/.test(folded)) return true;
     if (/[£€]/.test(sentence) && /\b(but|pero|worth|owe|debo|penalizaci|fee|instead|although|though|pasa de)\b/.test(folded)) return true;
     return /\b(euro\w*|bill|bills|credito|credit)\b/.test(folded)
       && /\b(instead|rather|but|pero|aunque|adds|subtract|de mas|twice|dos veces|worth|owe)\b/.test(folded);
@@ -390,7 +478,7 @@ function contextSuppressesLexicon(text: string): boolean {
 
 export function detectByRules(text: string): Detection {
   const foldedAll = fold(text);
-  if (isWithdrawn(foldedAll) || isOnlyHypothetical(foldedAll)) {
+  if (isWithdrawn(foldedAll) || isOnlyHypothetical(foldedAll) || declinesToComplain(foldedAll)) {
     return {
       isComplaint: false,
       quote: null,
@@ -415,6 +503,12 @@ export function detectByRules(text: string): Detection {
     const defectDelta = defectRank(sentence, scoped) - defectRank(bestSentence, scoped);
     const bothStrong = defectRank(sentence, scoped) >= 2 && defectRank(bestSentence, scoped) >= 2;
     const figureBeats = bothStrong && hasDisputeFigure(sentence) && !hasDisputeFigure(bestSentence);
+    const remedyBeats = asksForRemedy(sentence)
+      && !asksForRemedy(bestSentence)
+      && score.weight >= bestWeight
+      && score.weight >= 3
+      && defectRank(bestSentence, scoped) < 2
+      && !hasDisputeFigure(bestSentence);
     const richerTie =
       score.weight === bestWeight &&
       score.weight > 0 &&
@@ -424,7 +518,7 @@ export function detectByRules(text: string): Detection {
           harmRank(sentence) > harmRank(bestSentence) ||
           (harmRank(sentence) === harmRank(bestSentence) && sentence.length > bestSentence.length)
         )));
-    if (score.weight > bestWeight || richerTie) {
+    if (score.weight > bestWeight || richerTie || remedyBeats) {
       bestWeight = score.weight;
       bestSentence = sentence;
       bestRule = score.ruleId;

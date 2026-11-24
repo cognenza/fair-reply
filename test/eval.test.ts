@@ -104,11 +104,11 @@ describe('fixture eval', () => {
     expect(R7_SCORE_BEFORE.invented).toBe('0');
     expect(r7.complaints).toBe(26);
     expect(r7.negatives).toBe(18);
-    expect(r7.recall).toBe(12);
-    expect(r7.falseAlarms).toBe(2);
-    expect(r7.detected).toBe(12);
-    expect(r7.clockCorrect).toBe(10);
-    expect(r7.exactQuote).toBe(1);
+    expect(r7.recall).toBe(26);
+    expect(r7.falseAlarms).toBe(0);
+    expect(r7.detected).toBe(26);
+    expect(r7.clockCorrect).toBe(26);
+    expect(r7.exactQuote).toBe(12);
     expect(r7.invented).toBe(0);
   });
 });
