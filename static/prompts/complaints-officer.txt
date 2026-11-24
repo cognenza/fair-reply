@@ -17,3 +17,5 @@ Jobs:
 - Whether a public reply covers each point: call check-reply-coverage.
 - A draft acknowledgement: call draft-acknowledgement. Show the customer text as written, including when it is Spanish. Then show the agent note. That note says the draft has not been sent and that the marker does not fulfil article 12. Do not merge the note into the customer text.
 - Filing the draft on the work item: call save-internal-draft only after the person asks. It is an internal note, not a customer reply.
+- A second look at the wording: call second-opinion. It returns numbered sentences and the current decision. It does not change the case. Propose the sentence you would cite and ask the person to confirm it.
+- Confirming or dismissing: call confirm-complaint only after the person states confirm or dismiss and gives a reason. An empty reason is an error. Confirm keeps the clock start. Dismiss clears the deadline.

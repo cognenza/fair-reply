@@ -1,12 +1,15 @@
+import { confirmDecision, secondOpinionFromText } from './agent/opinion';
 import type { FairReplyCase } from './case/types';
-import { readCaseProperty, readMirroredCase, listMirroredCases, postInternalComment } from './jira/store';
+import { fetchIssue, readCaseProperty, readMirroredCase, listMirroredCases, postInternalComment } from './jira/store';
 import { internalDraftNote } from './rovo/internalNote';
-import { refreshCaseFromIssue } from './runtime';
+import { persistCase, refreshCaseFromIssue } from './runtime';
 import { atRiskView, complaintStatusView, coverageView, draftView, refreshAtRiskRows } from './rovo/view';
 
 interface ActionPayload {
   issueKey?: string;
   horizonHours?: number;
+  decision?: string;
+  reason?: string;
   context?: { jira?: { issueKey?: string } };
 }
 
@@ -82,4 +85,33 @@ export async function draftAck(payload: ActionPayload = {}, context?: ActionCont
   const issueKey = issueKeyFrom(payload, context);
   if (!issueKey) return { error: 'Provide an issue key.', sent: false };
   return draftView(issueKey, await loadCase(issueKey));
+}
+
+/** Numbered sentences and the current decision. Does not write the case. */
+export async function secondOpinion(payload: ActionPayload = {}, context?: ActionContext) {
+  const issueKey = issueKeyFrom(payload, context);
+  if (!issueKey) return { error: 'Provide an issue key.', changed: false as const };
+  const issue = await fetchIssue(issueKey);
+  if (!issue) return { error: 'That work item could not be read.', changed: false as const, issueKey };
+  const text = [issue.summary, issue.description].filter(Boolean).join('\n');
+  return { error: null as string | null, issueKey, ...secondOpinionFromText(text) };
+}
+
+/** Confirm or dismiss with the same rules as the panel. An empty reason writes nothing. */
+export async function confirmComplaint(payload: ActionPayload = {}, context?: ActionContext) {
+  const issueKey = issueKeyFrom(payload, context);
+  if (!issueKey) return { error: 'Provide an issue key.', changed: false };
+  const record = await loadCase(issueKey);
+  if (!record) return { error: 'No Fair Reply case is stored for this work item.', changed: false, issueKey };
+  const outcome = confirmDecision(record, payload.decision ?? '', payload.reason ?? '', new Date().toISOString());
+  if (outcome.error || !outcome.changed) return { error: outcome.error, changed: false, issueKey };
+  await persistCase(issueKey, outcome.record);
+  return {
+    error: null as string | null,
+    changed: true,
+    issueKey,
+    startedAt: outcome.record.startedAt,
+    deadlineAt: outcome.record.deadlineAt,
+    confirmation: outcome.record.confirmation,
+  };
 }

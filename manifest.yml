@@ -10,6 +10,16 @@ app:
   runtime:
     name: nodejs22.x
     memoryMB: 512
+  # Required when the manifest defines rovo:skill or rovo:mcp.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/
+  # Metadata only. It does not add an OAuth scope.
+  rovo:
+    tag: fairrep
+    description: Complaint clocks and reply coverage for service requests
+    keywords:
+      - complaints
+      - clocks
+      - coverage
 
 permissions:
   scopes:
@@ -102,6 +112,43 @@ modules:
         - check-reply-coverage
         - draft-acknowledgement
         - save-internal-draft
+        - second-opinion
+        - confirm-complaint
+      # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/
+      # Preview. The skill key matches the SKILL.md directory name.
+      skills:
+        - complaint-handling
+
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/
+  # Preview as of 24 Nov 2026. A skill does not add OAuth scopes.
+  rovo:skill:
+    - key: complaint-handling
+      source:
+        dir: skills/complaint-handling
+      dependencies:
+        tools:
+          - get-complaint-status
+          - list-at-risk-complaints
+          - check-reply-coverage
+          - draft-acknowledgement
+          - save-internal-draft
+          - second-opinion
+          - confirm-complaint
+
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
+  # Preview. At most one per app. External tools stay off until a site admin enables them.
+  # Exposing existing actions does not add an OAuth scope.
+  rovo:mcp:
+    - key: fair-reply-mcp
+      name: Fair Reply tools
+      tools:
+        - get-complaint-status
+        - list-at-risk-complaints
+        - check-reply-coverage
+        - draft-acknowledgement
+        - save-internal-draft
+        - second-opinion
+        - confirm-complaint
 
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
   action:
@@ -173,6 +220,42 @@ modules:
           type: string
           required: true
           description: Key of the work item that should receive the internal note.
+    - key: second-opinion
+      name: Second opinion
+      function: rovo-opinion
+      actionVerb: GET
+      description: >
+        Return the request's numbered sentences, the rule signal on each sentence, and the current decision.
+        This action never changes the case.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Key of the work item to read. The case is not written.
+    - key: confirm-complaint
+      name: Confirm complaint
+      function: rovo-confirm
+      actionVerb: UPDATE
+      description: >
+        Confirm or dismiss after the person gives a reason. Confirm keeps the clock start.
+        Dismiss clears the deadline. An empty reason is an error and writes nothing.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Key of the work item whose stored case should be confirmed or dismissed.
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: confirm or dismiss.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: Why the person confirmed or dismissed. Required. Empty writes nothing.
 
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/function/
   # Function keys are at most 23 characters.
@@ -199,6 +282,10 @@ modules:
       handler: actions.draftAck
     - key: rovo-note
       handler: actions.saveInternalDraft
+    - key: rovo-opinion
+      handler: actions.secondOpinion
+    - key: rovo-confirm
+      handler: actions.confirmComplaint
 
 resources:
   - key: panel
