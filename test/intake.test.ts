@@ -104,6 +104,42 @@ describe('create fetch retry', () => {
   });
 });
 
+describe('service project consumer', () => {
+  beforeEach(() => {
+    mocks.push.mockClear();
+    mocks.requestJira.mockReset();
+    mocks.kvsGet.mockReset();
+    mocks.kvsSet.mockReset();
+    mocks.kvsGet.mockResolvedValue({ issueKeys: [] });
+  });
+
+  it('does not write a case for a non-service project', async () => {
+    const writes: string[] = [];
+    mocks.requestJira.mockImplementation(async (url: string, init?: { method?: string }) => {
+      const key = String(url).match(/issue\/([^/?]+)/)?.[1] ?? '';
+      if (String(url).includes('/properties/fairreply.case') && init?.method === 'PUT') {
+        writes.push(key);
+        return http(204);
+      }
+      if (String(url).includes('/rest/api/3/issue/')) {
+        return http(200, {
+          key,
+          fields: {
+            summary: 'Horario',
+            description: '¿Cuál es el horario de la oficina?',
+            created,
+            project: { projectTypeKey: 'software' },
+          },
+        });
+      }
+      return http(500, {});
+    });
+    const { consume } = await import('../src/runtime');
+    await consume({ body: { issueKey: 'SOFT-1', eventType: CREATED_ISSUE_EVENT } });
+    expect(writes).toEqual([]);
+  });
+});
+
 describe('scheduled sweep', () => {
   beforeEach(() => {
     mocks.push.mockClear();

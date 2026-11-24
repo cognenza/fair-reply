@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { Button, CodeBlock, DynamicTable, Heading, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, CodeBlock, DynamicTable, Heading, Link, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import type { RegisterRow } from '../register/model';
+import { SERVICE_PROJECT_LINE } from '../workflow/projectScope';
 
 interface RegisterPayload {
   error: string | null;
@@ -17,6 +18,48 @@ const FILTERS: Array<{ id: 'all' | RegisterRow['state']; label: string }> = [
   { id: 'uncovered', label: 'Uncovered' },
   { id: 'ready', label: 'Ready' },
 ];
+
+const Setup = () => {
+  const [armed, setArmed] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const create = async () => {
+    if (!armed) {
+      setArmed(true);
+      setMessage('This creates the 3 requests from the demo guide in this project. Click again to confirm. Nothing is created until you do.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = (await invoke('createSamples')) as { message?: string; error?: string | null };
+      setMessage(result.message || result.error || 'Done.');
+      setArmed(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not create the samples. Nothing further was created.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Stack space="space.200">
+      <Heading size="medium">Setup & demo</Heading>
+      <Text>App installed. This page is open, so Fair Reply is installed on this site.</Text>
+      <Text>
+        Validator: Block resolve while complaint points are unanswered. On a company-managed project, open Advanced workflow configuration, add that validator to Resolve and Close, and publish. On a team-managed project, add it in the project workflow editor. The module is Preview.
+      </Text>
+      <Link href="https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/">
+        Workflow validator reference
+      </Link>
+      <Text>The demo guide defines 3 requests. The later steps are comments on the billing request, not extra tickets.</Text>
+      <Button appearance="primary" isDisabled={busy} onClick={() => void create()}>
+        Create sample requests
+      </Button>
+      {message ? <Text>{message}</Text> : null}
+    </Stack>
+  );
+};
 
 const App = () => {
   const [state, setState] = useState<(typeof FILTERS)[number]['id']>('all');
@@ -34,7 +77,22 @@ const App = () => {
     });
   }, [load, state]);
 
+  if (model?.error === SERVICE_PROJECT_LINE) {
+    return (
+      <Stack space="space.150">
+        <Heading size="medium">Fair Reply</Heading>
+        <Text>{SERVICE_PROJECT_LINE}</Text>
+      </Stack>
+    );
+  }
+
   return (
+    <Tabs id="fair-reply-page">
+      <TabList>
+        <Tab>Complaints register</Tab>
+        <Tab>Setup & demo</Tab>
+      </TabList>
+      <TabPanel>
     <Stack space="space.200">
       <Heading size="medium">Complaints register</Heading>
       <Text>Sorted by deadline. Times are Europe/Madrid. This page reads the indexed case and does not change it.</Text>
@@ -81,6 +139,11 @@ const App = () => {
       </Button>
       {showCsv && model?.csv ? <CodeBlock language="text" text={model.csv} /> : null}
     </Stack>
+      </TabPanel>
+      <TabPanel>
+        <Setup />
+      </TabPanel>
+    </Tabs>
   );
 };
 

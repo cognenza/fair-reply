@@ -1,8 +1,9 @@
 import Resolver from '@forge/resolver';
 import { analyseTicket, applyConfirmation } from './case/analyse';
 import { fetchComments, fetchIssue, readCaseProperty } from './jira/store';
-import { emptyPanel, errorPanel, panelFromCase, type PanelModel } from './panel/model';
+import { emptyPanel, errorPanel, panelFromCase, serviceProjectPanel, type PanelModel } from './panel/model';
 import { persistCase, refreshCaseFromIssue } from './runtime';
+import { isServiceDeskProject } from './workflow/projectScope';
 
 const resolver = new Resolver();
 
@@ -15,6 +16,8 @@ resolver.define('getPanel', async ({ context }): Promise<PanelModel> => {
   const issueKey = issueKeyFrom(context);
   if (!issueKey) return errorPanel('This panel only opens on a work item.');
   try {
+    const issue = await fetchIssue(issueKey);
+    if (issue && !isServiceDeskProject(issue.projectTypeKey)) return serviceProjectPanel();
     const stored = await readCaseProperty(issueKey);
     if (!stored) return emptyPanel();
     const record = await refreshCaseFromIssue(issueKey, stored);

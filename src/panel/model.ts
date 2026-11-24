@@ -8,6 +8,7 @@ import { article137Reminder, unansweredPoints } from '../detect/coverage';
 import { obligationLine } from '../legal/followUp';
 import { article136Reminder } from '../legal/sameLanguage';
 import { closeSentence } from '../text/sentences';
+import { SERVICE_PROJECT_LINE } from '../workflow/projectScope';
 
 export interface PanelPoint {
   text: string;
@@ -176,6 +177,15 @@ export function emptyPanel(): PanelModel {
     draftPosted: false,
     draftCustomerReplySent: false,
     needsHumanReview: true,
+  };
+}
+
+export function serviceProjectPanel(): PanelModel {
+  return {
+    ...emptyPanel(),
+    statusLine: SERVICE_PROJECT_LINE,
+    nextStep: SERVICE_PROJECT_LINE,
+    classification: SERVICE_PROJECT_LINE,
   };
 }
 

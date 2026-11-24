@@ -7,14 +7,16 @@ export interface IssueContent {
   summary: string;
   description: string;
   created: string;
+  projectTypeKey?: string | null;
 }
 
 interface IssueResponse {
   key?: string;
-  fields?: {
+    fields?: {
     summary?: string;
     description?: unknown;
     created?: string;
+    project?: { projectTypeKey?: string };
   };
 }
 
@@ -100,7 +102,7 @@ export async function searchRegisterIssues(jql: string): Promise<{ issues: Regis
 }
 
 export async function fetchIssue(issueKey: string): Promise<IssueContent | null> {
-  const response = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,created`);
+  const response = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,created,project`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Could not read ${issueKey} (${response.status})`);
   const body = (await response.json()) as IssueResponse;
@@ -109,6 +111,7 @@ export async function fetchIssue(issueKey: string): Promise<IssueContent | null>
     summary: body.fields?.summary ?? '',
     description: typeof body.fields?.description === 'string' ? body.fields.description : adfToText(body.fields?.description),
     created: body.fields?.created ?? new Date().toISOString(),
+    projectTypeKey: body.fields?.project?.projectTypeKey ?? null,
   };
 }
 

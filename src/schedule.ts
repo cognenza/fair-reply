@@ -37,7 +37,11 @@ async function sweepRecentIssues(): Promise<void> {
       try {
         const result = await analyseIssueNow(row.key);
         if (result === 'written') analysed += 1;
-        else logInfo({ stage: 'sweep-skip', issueKey: row.key, reason: result === 'present' ? 'case-already-stored' : 'issue-not-found' });
+        else logInfo({
+          stage: 'sweep-skip',
+          issueKey: row.key,
+          reason: result === 'present' ? 'case-already-stored' : result === 'skipped' ? 'not-service-project' : 'issue-not-found',
+        });
       } catch (error) {
         logInfo({
           stage: 'sweep-skip',

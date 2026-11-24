@@ -18,6 +18,7 @@ import { events, invoke } from '@forge/bridge';
 import { pointReplyLine } from '../detect/coverage';
 import { confirmButtonHint, readTextAreaValue } from '../panel/confirm';
 import type { PanelModel } from '../panel/model';
+import { SERVICE_PROJECT_LINE } from '../workflow/projectScope';
 
 const App = () => {
   const [model, setModel] = useState<PanelModel | null>(null);
@@ -68,6 +69,15 @@ const App = () => {
       <Stack space="space.100">
         <Spinner />
         <Text>Reading this request…</Text>
+      </Stack>
+    );
+  }
+
+  if (model.statusLine === SERVICE_PROJECT_LINE) {
+    return (
+      <Stack space="space.150">
+        <Heading size="small">Fair Reply</Heading>
+        <Text>{SERVICE_PROJECT_LINE}</Text>
       </Stack>
     );
   }

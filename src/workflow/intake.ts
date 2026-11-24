@@ -13,8 +13,11 @@ export const SWEEP_PAGE_SIZE = 50;
 /** At most this many writes per scheduled run, shared by new cases and KVS mirrors. */
 export const SWEEP_ANALYSE_LIMIT = 8;
 
-/** Recent work items only. The app user already limits this to projects it can browse. */
-export const SWEEP_JQL = 'created >= -1d ORDER BY created DESC';
+/**
+ * Recent service-project work items only.
+ * `projectType = service_desk` is Jira JQL (software, service_desk, business), not a Forge module.
+ */
+export const SWEEP_JQL = 'projectType = service_desk AND created >= -1d ORDER BY created DESC';
 
 export function nextCreateFetchAttempt(input: {
   eventType?: string;

@@ -6,6 +6,7 @@ import { fetchComments, fetchIssue, mirrorCase, postInternalComment, readCasePro
 import { logInfo } from './log';
 import { withRegisterIndex } from './register/model';
 import { nextCreateFetchAttempt } from './workflow/intake';
+import { isServiceDeskProject } from './workflow/projectScope';
 import { observeDoneTransition, readIssueStatus } from './workflow/resolutionWatch';
 
 export const QUEUE_KEY = 'fair-reply-queue';
@@ -139,6 +140,17 @@ export async function consume(event: { body?: QueueBody }): Promise<void> {
     await retryMissingCreate(body);
     return;
   }
+  if (!isServiceDeskProject(issue.projectTypeKey)) {
+    logInfo({
+      stage: 'consumer-exit',
+      reason: 'not-service-project',
+      eventType: body.eventType ?? null,
+      issueKey,
+      issueId: body.issueId ?? null,
+      retryCount: body.retryCount ?? 0,
+    });
+    return;
+  }
   await analyseFetchedIssue(issueKey, issue, {
     statusName: body.statusName ?? null,
     statusCategoryKey: body.statusCategoryKey ?? null,
@@ -149,11 +161,12 @@ export async function consume(event: { body?: QueueBody }): Promise<void> {
  * Write a case when the scheduled sweep finds a work item with no `fairreply.case` yet.
  * A second read avoids overwriting a case that landed between the search and this call.
  */
-export async function analyseIssueNow(issueKey: string): Promise<'written' | 'missing' | 'present'> {
+export async function analyseIssueNow(issueKey: string): Promise<'written' | 'missing' | 'present' | 'skipped'> {
   const existing = await readCaseProperty(issueKey);
   if (existing) return 'present';
   const issue = await fetchIssue(issueKey);
   if (!issue) return 'missing';
+  if (!isServiceDeskProject(issue.projectTypeKey)) return 'skipped';
   await analyseFetchedIssue(issueKey, issue, { statusName: null, statusCategoryKey: null });
   return 'written';
 }

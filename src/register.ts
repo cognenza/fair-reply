@@ -1,12 +1,14 @@
 import Resolver from '@forge/resolver';
+import { createDemoSamples } from './demo/jira';
 import { searchRegisterIssues } from './jira/store';
 import { clockClass, registerJql, registerState, registerTable, type RegisterSource, type RegisterState } from './register/model';
+import { isServiceDeskProject, SERVICE_PROJECT_LINE } from './workflow/projectScope';
 
 const resolver = new Resolver();
 
-function projectKeyFrom(context: unknown): string | null {
-  const project = (context as { extension?: { project?: { key?: string } } } | undefined)?.extension?.project;
-  return project?.key ?? null;
+function projectFrom(context: unknown): { key: string | null; type: string | null } {
+  const project = (context as { extension?: { project?: { key?: string; type?: string } } } | undefined)?.extension?.project;
+  return { key: project?.key ?? null, type: project?.type ?? null };
 }
 
 function stateFrom(payload: unknown): RegisterState | 'all' {
@@ -16,7 +18,11 @@ function stateFrom(payload: unknown): RegisterState | 'all' {
 }
 
 resolver.define('getRegister', async ({ payload, context }) => {
-  const projectKey = projectKeyFrom(context);
+  const project = projectFrom(context);
+  const projectKey = project.key;
+  if (project.type && !isServiceDeskProject(project.type)) {
+    return { error: SERVICE_PROJECT_LINE, rows: [], notice: null, csv: '' };
+  }
   if (!projectKey || !/^[A-Z][A-Z0-9]+$/.test(projectKey)) {
     return { error: 'Open this page from a project.', rows: [], notice: null, csv: '' };
   }
@@ -49,6 +55,23 @@ resolver.define('getRegister', async ({ payload, context }) => {
       notice: null,
       csv: '',
     };
+  }
+});
+
+resolver.define('createSamples', async ({ context }) => {
+  const project = projectFrom(context);
+  if (project.type && !isServiceDeskProject(project.type)) {
+    return { error: SERVICE_PROJECT_LINE, created: [], skipped: [], message: SERVICE_PROJECT_LINE };
+  }
+  const projectKey = project.key;
+  if (!projectKey || !/^[A-Z][A-Z0-9]+$/.test(projectKey)) {
+    return { error: 'Open this page from a project. Nothing was created.', created: [], skipped: [], message: 'Nothing was created.' };
+  }
+  try {
+    return await createDemoSamples(projectKey);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not create the samples.';
+    return { error: message, created: [] as string[], skipped: [] as string[], message };
   }
 });
 
