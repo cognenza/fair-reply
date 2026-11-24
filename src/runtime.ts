@@ -4,6 +4,7 @@ import { analyseTicket } from './case/analyse';
 import { publicRepliesNeedRefresh, refreshStoredCase } from './case/refresh';
 import { fetchComments, fetchIssue, mirrorCase, postInternalComment, readCaseProperty, writeCaseProperty, type IssueContent } from './jira/store';
 import { logInfo } from './log';
+import { withRegisterIndex } from './register/model';
 import { nextCreateFetchAttempt } from './workflow/intake';
 import { observeDoneTransition, readIssueStatus } from './workflow/resolutionWatch';
 
@@ -182,9 +183,10 @@ export async function refreshCaseFromIssue(issueKey: string, record: FairReplyCa
 }
 
 export async function persistCase(issueKey: string, record: FairReplyCase): Promise<void> {
-  await writeCaseProperty(issueKey, record);
+  const indexed = withRegisterIndex(record);
+  await writeCaseProperty(issueKey, indexed);
   try {
-    await mirrorCase(issueKey, record);
+    await mirrorCase(issueKey, indexed);
   } catch (error) {
     console.warn('Fair Reply stored the issue property but could not mirror it to KVS', error);
   }

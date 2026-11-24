@@ -61,6 +61,44 @@ export async function findRecentIssues(jql: string, maxResults: number): Promise
   return rows;
 }
 
+export interface RegisterIssueHit {
+  key: string;
+  summary: string;
+  property: FairReplyCase | null;
+}
+
+/** One page of 50. `more` is true when the search response says another page exists. */
+export async function searchRegisterIssues(jql: string): Promise<{ issues: RegisterIssueHit[]; more: boolean }> {
+  const response = await asApp().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      jql,
+      maxResults: 50,
+      fields: ['summary'],
+      properties: [FAIR_REPLY_PROPERTY_KEY],
+    }),
+  });
+  if (!response.ok) throw new Error(`Could not search the complaints register (${response.status})`);
+  const body = (await response.json()) as {
+    nextPageToken?: string;
+    isLast?: boolean;
+    issues?: Array<{ key?: string; fields?: { summary?: string }; properties?: Record<string, unknown> | null }>;
+  };
+  const issues: RegisterIssueHit[] = [];
+  for (const issue of body.issues ?? []) {
+    if (!issue.key) continue;
+    const properties = issue.properties;
+    const stored = properties && !Array.isArray(properties) ? properties[FAIR_REPLY_PROPERTY_KEY] : undefined;
+    issues.push({
+      key: issue.key,
+      summary: issue.fields?.summary ?? '',
+      property: stored && typeof stored === 'object' ? (stored as FairReplyCase) : null,
+    });
+  }
+  return { issues, more: Boolean(body.nextPageToken) || body.isLast === false };
+}
+
 export async function fetchIssue(issueKey: string): Promise<IssueContent | null> {
   const response = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,created`);
   if (response.status === 404) return null;

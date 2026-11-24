@@ -80,9 +80,13 @@ r4 full: 40/40
 | `jira:workflowValidator` | Blocks resolve/close while a complaint has unanswered points or no public reply. Company-managed and team-managed |
 | `scheduledTrigger` | Internal reminder every five minutes when a deadline is inside 24 hours or already due. `fiveMinute` is the shortest Forge interval |
 | `rovo:agent` | Name `Complaints Officer` (18 characters, limit 30) |
-| `action` | `get-complaint-status`, `list-at-risk-complaints`, `check-reply-coverage`, `draft-acknowledgement`, `save-internal-draft` |
+| `action` | Read actions, `save-internal-draft`, `second-opinion`, `confirm-complaint` |
+| `rovo:skill` | Preview. `complaint-handling`, used by Complaints Officer. No new scope |
+| `rovo:mcp` | Preview. `Fair Reply tools`. No new scope. A site admin turns the external endpoint on |
+| `jira:entityProperty` | Indexes `fairreply.case` for JQL. No new scope |
+| `jira:projectPage` | Complaints register. No new scope |
 
-Product events can take a few minutes to arrive. The validator does not wait for that. If no case is stored yet, it runs the same rules on the work item and then decides. It never calls Forge LLM.
+Product events can take a few minutes to arrive. The validator does not wait for that. If no case is stored yet, it runs the same rules on the work item and then decides. Classification does not call a model.
 
 The case is stored on the work item as the issue property `fairreply.case`:
 
@@ -98,7 +102,17 @@ The case is stored on the work item as the issue property `fairreply.case`:
 }
 ```
 
-Operational fields sit beside that shape: `confirmation` (`pending`, `confirmed`, `dismissed`), `hasPublicReply`, `engine`, `needsHumanReview`, `remindedAt`, and `ruleLabel`. A human dismissal stays in force until someone confirms the request again. In this demo the clock is counted from `fields.created`, not from the moment of classification, and only when that timestamp matches filing of a complete case.
+Operational fields sit beside that shape: `confirmation` (`pending`, `confirmed`, `dismissed`), `hasPublicReply`, `engine`, `needsHumanReview`, `remindedAt`, and `ruleLabel`.
+
+The same property also stores three fields for JQL. `jira:entityProperty` documents `number`, `text`, `string`, `user`, and `date`. It does not document a boolean, so `fairReplyIsComplaint` is the string `"true"` or `"false"`. `fairReplyDeadline` is the deadline without milliseconds (`2026-11-11T09:02:00Z`), which matches the documented date-time format. `fairReplyState` is `not-complaint`, `complaint`, `uncovered`, or `ready`.
+
+Example, uncovered complaints soonest deadline first:
+
+```
+fairReplyState = "uncovered" ORDER BY fairReplyDeadline ASC
+```
+
+`string` fields support `=` and `!=` only. `date` fields support comparison and `ORDER BY`. The Complaints register project page runs that search for the current project, shows at most 50 rows, and says so when more match. Export CSV reveals the same rows as text. UI Kit has no documented file-download API, so the person saves that text locally. A human dismissal stays in force until someone confirms the request again. In this demo the clock is counted from `fields.created`, not from the moment of classification, and only when that timestamp matches filing of a complete case.
 
 A copy of the case is also written to Forge KVS so the at-risk list and the five-minute reminder can walk known work items. The issue property is what the panel and the validator read. `@forge/kvs` requires the `storage:app` scope. Without it, `kvs.set` fails with `PRINCIPAL_NOT_AUTHORIZED`, the at-risk list stays empty, and the five-minute job fails in `listMirroredCases` before it can post. An existing install does not gain a new scope from deploy alone. After this change, run `forge deploy`, then `forge install --upgrade`.
 

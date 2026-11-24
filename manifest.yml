@@ -257,6 +257,36 @@ modules:
           required: true
           description: Why the person confirmed or dismissed. Required. Empty writes nothing.
 
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-entity-property/
+  # Indexes fields already stored on fairreply.case. No boolean type is documented, so the flag is a string.
+  # This module does not add an OAuth scope.
+  jira:entityProperty:
+    - key: fair-reply-case-index
+      entityType: issue
+      propertyKey: fairreply.case
+      values:
+        - path: fairReplyState
+          type: string
+          searchAlias: fairReplyState
+        - path: fairReplyDeadline
+          type: date
+          searchAlias: fairReplyDeadline
+        - path: fairReplyIsComplaint
+          type: string
+          searchAlias: fairReplyIsComplaint
+
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-project-page/
+  # One native page. Subpages are Custom UI only, so filters stay on this page.
+  # This module does not add an OAuth scope.
+  jira:projectPage:
+    - key: complaints-register
+      resource: register
+      resolver:
+        function: register-resolver
+      render: native
+      title: Complaints register
+      icon: resource:assets;icon.svg
+
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/function/
   # Function keys are at most 23 characters.
   function:
@@ -286,9 +316,13 @@ modules:
       handler: actions.secondOpinion
     - key: rovo-confirm
       handler: actions.confirmComplaint
+    - key: register-resolver
+      handler: register.handler
 
 resources:
   - key: panel
     path: src/frontend/index.tsx
+  - key: register
+    path: src/frontend/register.tsx
   - key: assets
     path: static

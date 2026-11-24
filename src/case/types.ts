@@ -37,6 +37,12 @@ export interface FairReplyCase {
   followUpCategory?: 'general' | 'billing' | 'outage' | null;
   /** Clear Spanish or English guess for the filing. Null when the text is mixed or unclear. */
   filingLanguage?: 'es' | 'en' | null;
+  /** Indexed for JQL. See src/register/model.ts. */
+  fairReplyState?: 'not-complaint' | 'complaint' | 'uncovered' | 'ready';
+  /** Date-time without milliseconds, so the documented date index format accepts it. */
+  fairReplyDeadline?: string;
+  /** String, because jira:entityProperty has no boolean type. */
+  fairReplyIsComplaint?: 'true' | 'false';
 }
 
 export const FAIR_REPLY_PROPERTY_KEY = 'fairreply.case';
