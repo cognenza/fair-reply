@@ -72,7 +72,6 @@ describe('article 13.7 reminder', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     expect(panelFromCase(quiet).article137Reminder).toBeNull();
   });

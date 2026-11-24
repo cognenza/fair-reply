@@ -16,7 +16,6 @@ describe('article 17 follow-up obligation', () => {
       summary: 'Duda sobre mi factura',
       description: 'Quería comentar un cargo del recibo. Es la tercera vez que os lo digo y exijo que me devolváis los 48 €. También necesito la factura corregida.',
       created,
-      llmEnabled: false,
     });
     const panel = panelFromCase(record, 'SUP-14');
     expect(record.isComplaint).toBe(true);
@@ -36,7 +35,6 @@ describe('article 17 follow-up obligation', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     const panel = panelFromCase(record);
     expect(record.isComplaint).toBe(false);
@@ -56,7 +54,6 @@ describe('article 17 follow-up obligation', () => {
       summary: 'Cambio de tarifa',
       description,
       created,
-      llmEnabled: false,
     });
     const panel = panelFromCase(record);
     const status = complaintStatusView('SUP-20', record);
@@ -92,7 +89,6 @@ describe('article 17 follow-up obligation', () => {
       summary: 'Baja de suministro',
       description,
       created,
-      llmEnabled: false,
     });
     expect(record.followUpCategory).toBe('general');
     expect(record.followUpDeadlineAt).toBe('2026-11-27T09:02:00.000Z');
@@ -109,7 +105,6 @@ describe('article 17 follow-up obligation', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     const misread = applyConfirmation(hours, 'confirmed', reviewReason, reviewAt);
     const dismissed = applyConfirmation(misread, 'dismissed', 'This was only an hours question.', reviewAt);

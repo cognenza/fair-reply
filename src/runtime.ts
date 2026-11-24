@@ -1,13 +1,11 @@
 import { Queue } from '@forge/events';
 import type { FairReplyCase } from './case/types';
 import { analyseTicket } from './case/analyse';
-import { isLlmEnabled } from './detect/hybrid';
 import { publicRepliesNeedRefresh, refreshStoredCase } from './case/refresh';
 import { fetchComments, fetchIssue, mirrorCase, postInternalComment, readCaseProperty, writeCaseProperty, type IssueContent } from './jira/store';
 import { logInfo } from './log';
 import { nextCreateFetchAttempt } from './workflow/intake';
 import { observeDoneTransition, readIssueStatus } from './workflow/resolutionWatch';
-import { createForgeLlmClient } from './detect/forgeLlm';
 
 export const QUEUE_KEY = 'fair-reply-queue';
 
@@ -106,7 +104,6 @@ async function analyseFetchedIssue(
 ): Promise<void> {
   const comments = await fetchComments(issueKey);
   const previous = await readCaseProperty(issueKey);
-  const llmEnabled = isLlmEnabled();
   const record = await analyseTicket({
     summary: issue.summary,
     description: issue.description,
@@ -115,17 +112,13 @@ async function analyseFetchedIssue(
     agentPublicReplies: comments.filter((comment) => comment.public && comment.author === 'agent').map((comment) => comment.body),
     publicComments: comments.filter((comment) => comment.public).map((comment) => comment.body),
     previous,
-    llmEnabled,
-    llmComplete: llmEnabled
-      ? async (text) => (await createForgeLlmClient())(text)
-      : undefined,
   });
   const watched = observeDoneTransition(record, status, new Date().toISOString());
   await persistCase(issueKey, watched.record);
   if (watched.note) await postInternalComment(issueKey, watched.note);
 }
 
-/** Async consumer. Rules by default. Forge LLM only when FAIR_REPLY_LLM=on. */
+/** Async consumer. Rules only. */
 export async function consume(event: { body?: QueueBody }): Promise<void> {
   const body = event.body;
   const issueKey = body?.issueKey;

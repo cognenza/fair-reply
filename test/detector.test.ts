@@ -3,9 +3,6 @@ import { detectByRules, extractPoints } from '../src/detect/rules';
 import { assessCoverage, explainCoverage } from '../src/detect/coverage';
 import { deadlineFor } from '../src/legal/deadlines';
 import { verifyCitations } from '../src/detect/citations';
-import { detectHybrid, isLlmEnabled } from '../src/detect/hybrid';
-import { parseLlmJson } from '../src/detect/forgeLlm';
-import { readFileSync } from 'node:fs';
 
 describe('rules detector', () => {
   it('cites the demand inside a ticket filed as a billing question', () => {
@@ -224,78 +221,11 @@ describe('continuity clock scope', () => {
   });
 });
 
-describe('llm gate', () => {
-  it('is off unless FAIR_REPLY_LLM=on', () => {
-    expect(isLlmEnabled({})).toBe(false);
-    expect(isLlmEnabled({ FAIR_REPLY_LLM: 'off' })).toBe(false);
-    expect(isLlmEnabled({ FAIR_REPLY_LLM: 'on' })).toBe(true);
-  });
-
-  it('does not call the llm client on the default path', async () => {
-    let calls = 0;
-    const result = await detectHybrid('Duda\nEs indignante que nadie responda.', {
-      llmEnabled: false,
-      llmComplete: async () => {
-        calls += 1;
-        return { isComplaint: false, quote: null, category: 'none', points: [] };
-      },
-    });
-    expect(calls).toBe(0);
-    expect(result.engine).toBe('rules');
-    expect(result.isComplaint).toBe(true);
-  });
-
-  it('rejects an llm quote that is not a substring and keeps the rules result', async () => {
-    const text = 'Feedback\nI am not happy with the wait.';
-    const result = await detectHybrid(text, {
-      llmEnabled: true,
-      llmComplete: async () => ({
-        isComplaint: true,
-        quote: 'a sentence the customer never wrote',
-        category: 'general',
-        points: ['a sentence the customer never wrote'],
-      }),
-    });
-    expect(result.engine).toBe('rules');
-    expect(result.isComplaint).toBe(false);
-    expect(result.needsHumanReview).toBe(true);
-    expect(result.quote).toBeNull();
-  });
-
-  it('accepts an llm quote only when it is copied from the ticket', async () => {
-    const text = 'Feedback\nI am not happy with the wait.';
-    const quote = 'I am not happy with the wait.';
-    const result = await detectHybrid(text, {
-      llmEnabled: true,
-      llmComplete: async () => ({
-        isComplaint: true,
-        quote,
-        category: 'general',
-        points: [quote],
-      }),
-    });
-    expect(result.engine).toBe('llm');
-    expect(result.quote).toBe(quote);
-    expect(text.includes(result.quote ?? '')).toBe(true);
-  });
-
-  it('parses fenced json and drops nothing until citation checks run', () => {
-    const parsed = parseLlmJson('```json\n{"isComplaint":true,"quote":"hola","category":"billing","points":["hola"]}\n```');
-    expect(parsed?.category).toBe('billing');
+describe('citations', () => {
+  it('keeps only substrings of the ticket', () => {
     expect(verifyCitations('hola mundo', ['hola', 'inventado'])).toEqual({
       accepted: ['hola'],
       rejected: ['inventado'],
     });
-  });
-
-  it('keeps the @forge/llm import behind the enable flag', () => {
-    const source = readFileSync('src/detect/forgeLlm.ts', 'utf8');
-    expect(source).not.toMatch(/import\s*\{[^}]*chat[^}]*\}\s*from\s*['"]@forge\/llm['"]/);
-    expect(source).toContain("await import('@forge/llm')");
-    expect(source).toContain('isLlmEnabled');
-    const runtime = readFileSync('src/runtime.ts', 'utf8');
-    expect(runtime).toContain('llmEnabled');
-    expect(runtime).toContain('createForgeLlmClient');
-    expect(runtime).not.toMatch(/from '@forge\/llm'/);
   });
 });

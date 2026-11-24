@@ -52,8 +52,6 @@ describe('manifest', () => {
       'render: native',
       'ignoreSelf: true',
       'timeoutSeconds: 120',
-      'llm:',
-      'claude',
     ]) {
       expect(manifest, token).toContain(token);
     }

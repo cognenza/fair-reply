@@ -27,7 +27,6 @@ export async function refreshStoredCase(
     agentPublicReplies: live.agentPublicReplies ?? [],
     publicComments,
     previous: record,
-    llmEnabled: false,
   });
   return { record: next, refreshed: true };
 }

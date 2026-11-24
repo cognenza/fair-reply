@@ -104,7 +104,6 @@ describe('resolution monitoring', () => {
       summary: 'Duda sobre mi factura',
       description: 'Quería comentar un cargo del recibo. Es la tercera vez que os lo digo y exijo que me devolváis los 48 €. También necesito la factura corregida.',
       created,
-      llmEnabled: false,
     });
     const monitored = panelFromCase(base);
     expect(monitored.enforcementLine).toBe(MONITORING_LINE);

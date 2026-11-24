@@ -54,7 +54,7 @@ Complaints Officer, a Rovo agent, can report status, list stored complaints insi
 
 ### How we built it
 
-Atlassian Forge, TypeScript, UI Kit, a rules detector, issue property `fairreply.case`, and the Forge key-value store. Product events enqueue a consumer. A five-minute schedule reminds and backfills recent issues. The validator is the Forge `jira:workflowValidator` module. Tests are Vitest. Forge LLM stays off unless `FAIR_REPLY_LLM=on`.
+Atlassian Forge, TypeScript, UI Kit, a rules detector, issue property `fairreply.case`, and the Forge key-value store. Product events enqueue a consumer. A five-minute schedule reminds and backfills recent issues. The validator is the Forge `jira:workflowValidator` module. Tests are Vitest. Classification does not call a model.
 
 ### Challenges
 
@@ -99,7 +99,7 @@ Not entered, and why:
 
 Installation link: `[INSTALL_LINK]` — replace this only after `forge install --share` (or the current distribution command in [Start sharing your app](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app)) has produced a real link. Do not use the placeholder app id in this repository.
 
-1. Install Fair Reply on a Jira Service Management Cloud site where you are logged in. Forge apps are not visible to anonymous users. Leave `FAIR_REPLY_LLM` unset.
+1. Install Fair Reply on a Jira Service Management Cloud site where you are logged in. Forge apps are not visible to anonymous users.
 2. Open a company-managed service project. The issue panel title is Fair Reply. Customers do not see it. Users who can edit the work item do.
 3. Optional, for the block shown in the video: add the validator named “Block resolve while complaint points are unanswered” to Resolve and Close, then publish the workflow. `jira:workflowValidator` is a Preview module. Its `projectTypes` property defaults to company-managed only. This manifest lists `company-managed` and `team-managed`, which is how Forge makes the rule available in both ([module reference](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/), changelog CHANGE-2870, 27 October 2025). Company-managed projects use Advanced workflow configuration. Team-managed projects use the project workflow editor. If you skip this step, the panel still classifies and the conditional line explains that Resolve is blocked only when the validator is on the transition.
 4. Walk [docs/DEMO.md](DEMO.md). The nine scenarios were exercised on a development demo site. Use synthetic text only. The live demo issues on that site were ITS-6265 through ITS-6274. This repository does not record which key holds which sentence. Match a key by the summary already on the issue. Do not paste real customer data.

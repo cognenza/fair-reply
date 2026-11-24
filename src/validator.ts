@@ -7,7 +7,7 @@ import { evaluateClose, type NormalizedComment } from './workflow/validate';
 /**
  * Workflow validator. Fails the transition when a detected or confirmed
  * complaint still has unanswered points or has no public reply.
- * Never calls @forge/llm.
+ * Classification is rules only.
  */
 export async function handler(args: { issue?: { key?: string } }): Promise<{ result: boolean; errorMessage?: string }> {
   const issueKey = args?.issue?.key;
@@ -33,7 +33,6 @@ export async function handler(args: { issue?: { key?: string } }): Promise<{ res
         created: issue.created,
         customerComments: (comments ?? []).filter((comment) => comment.author === 'customer').map((comment) => comment.body),
         agentPublicReplies: (comments ?? []).filter((comment) => comment.public && comment.author === 'agent').map((comment) => comment.body),
-        llmEnabled: false,
       });
       try {
         await persistCase(issueKey, record);

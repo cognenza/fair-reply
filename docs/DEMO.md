@@ -2,7 +2,7 @@
 
 This file is a guide. It does not mean the app is installed, and it does not mean anyone has logged in. The committed app id in `manifest.yml` is a placeholder: `ari:cloud:ecosystem::app/11111111-1111-4111-8111-111111111111`.
 
-Leave `FAIR_REPLY_LLM` unset. This repository has no API tokens.
+This repository has no API tokens. Classification does not call a model.
 
 Official references:
 

@@ -51,7 +51,6 @@ async function setConfirmation(context: unknown, decision: 'confirmed' | 'dismis
         customerComments: comments.filter((comment) => comment.author === 'customer').map((comment) => comment.body),
         agentPublicReplies: comments.filter((comment) => comment.public && comment.author === 'agent').map((comment) => comment.body),
         publicComments: comments.filter((comment) => comment.public).map((comment) => comment.body),
-        llmEnabled: false,
       });
     }
     const next = applyConfirmation(record, decision, reason, new Date().toISOString());

@@ -11,7 +11,6 @@ describe('internal acknowledgement note', () => {
       description:
         'Quería comentar un cargo del recibo. Es la tercera vez que os lo digo y exijo que me devolváis los 48 €. También necesito la factura corregida.',
       created,
-      llmEnabled: false,
     });
     const note = internalDraftNote(complaint, 'SUP-14');
     expect(note.ok).toBe(true);
@@ -25,7 +24,6 @@ describe('internal acknowledgement note', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     const refused = internalDraftNote(hours, 'SUP-1');
     expect(refused.ok).toBe(false);

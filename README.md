@@ -80,8 +80,7 @@ r4 full: 40/40
 | `jira:workflowValidator` | Blocks resolve/close while a complaint has unanswered points or no public reply. Company-managed and team-managed |
 | `scheduledTrigger` | Internal reminder every five minutes when a deadline is inside 24 hours or already due. `fiveMinute` is the shortest Forge interval |
 | `rovo:agent` | Name `Complaints Officer` (18 characters, limit 30) |
-| `action` | `get-complaint-status`, `list-at-risk-complaints`, `check-reply-coverage`, `draft-acknowledgement` (GET, draft is not sent) |
-| `llm` | Declares the Claude family so a later opt-in does not need a manifest change. The default path does not call it |
+| `action` | `get-complaint-status`, `list-at-risk-complaints`, `check-reply-coverage`, `draft-acknowledgement`, `save-internal-draft` |
 
 Product events can take a few minutes to arrive. The validator does not wait for that. If no case is stored yet, it runs the same rules on the work item and then decides. It never calls Forge LLM.
 
@@ -135,18 +134,7 @@ If the filing is clearly Spanish and the public reply is clearly English, or the
 
 ## Detector
 
-Rules run first, in Spanish and English. They return a sentence copied from the ticket. A how-to question ("How do I request a refund…?") and a thank-you note are not complaints, even if they mention a bill or a refund.
-
-Forge LLM code is in `src/detect/forgeLlm.ts`. It uses `@forge/llm` with `claude-haiku-4-5-20251001`, and only through a dynamic import after `FAIR_REPLY_LLM=on`. Tests and the default consumer do not call it. When it is enabled, it is used only for text the rules mark as ambiguous. Every quote and point is checked with `String.includes`. Anything that is not a substring is discarded and the rules result is kept, flagged for a human.
-
-Do not turn the model on unless you accept the charge. Forge LLM has no free quota. Usage is billed to the app developer, including use on a judge's site. Enabling it also makes an admin review the `llm` module.
-
-```bash
-forge variables set FAIR_REPLY_LLM on
-forge deploy
-```
-
-Unset, or any value other than `on`, keeps the rules-only path.
+Rules run in Spanish and English. They return a sentence copied from the ticket. A how-to question ("How do I request a refund…?") and a thank-you note are not complaints, even if they mention a bill or a refund. There is no model call on this path.
 
 Reply coverage is rules-based. A point counts as answered when the public agent reply shares enough of the customer's words, or a domain synonym (refund / abono, invoice / factura, water, power, appointment) together with the amount they named. "We are reviewing your request" does not cover a point. Internal notes and customer comments do not count as the reply.
 

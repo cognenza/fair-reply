@@ -4,7 +4,7 @@ import { followUpObligation } from '../legal/followUp';
 import { guessLanguage } from '../legal/sameLanguage';
 import type { ComplaintCategory } from '../legal/assumptions';
 import { explainCoverage } from '../detect/coverage';
-import { pointsFor, type LlmComplete, detectHybrid } from '../detect/hybrid';
+import { detectByRules, extractPoints } from '../detect/rules';
 
 export interface TicketInput {
   summary: string;
@@ -15,8 +15,6 @@ export interface TicketInput {
   /** Public comment bodies in read order, including customer comments and agent replies. */
   publicComments?: string[];
   previous?: FairReplyCase | null;
-  llmEnabled?: boolean;
-  llmComplete?: LlmComplete;
 }
 
 export function ticketText(input: Pick<TicketInput, 'summary' | 'description' | 'customerComments'>): string {
@@ -39,10 +37,7 @@ export async function analyseTicket(input: TicketInput): Promise<FairReplyCase> 
   }
 
   const text = ticketText(input);
-  const detection = await detectHybrid(text, {
-    llmEnabled: input.llmEnabled ?? false,
-    llmComplete: input.llmComplete,
-  });
+  const detection = detectByRules(text);
   const forcedComplaint = input.previous?.confirmation === 'confirmed';
   const isComplaint = forcedComplaint || detection.isComplaint;
   let category: ComplaintCategory = detection.category;
@@ -51,7 +46,7 @@ export async function analyseTicket(input: TicketInput): Promise<FairReplyCase> 
   }
   if (!isComplaint) category = 'none';
 
-  const points = isComplaint ? pointsFor(text, detection) : [];
+  const points = isComplaint ? extractPoints(text, detection) : [];
   const replies = input.agentPublicReplies ?? [];
   const coverage = explainCoverage(points, replies);
   const answered = coverage.map((row) => row.answered);

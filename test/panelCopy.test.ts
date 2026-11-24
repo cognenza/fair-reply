@@ -12,7 +12,6 @@ const spanishFiling = {
   description:
     'Quería comentar un cargo del recibo. Es la tercera vez que os lo digo y exijo que me devolváis los 48 €. También necesito la factura corregida.',
   created,
-  llmEnabled: false as const,
 };
 
 describe('panel copy', () => {
@@ -50,7 +49,6 @@ describe('panel copy', () => {
       summary: 'Duplicate charge',
       description: 'This is unacceptable. I demand a refund because you have charged this account twice.',
       created,
-      llmEnabled: false,
     });
     expect(english.filingLanguage).toBe('en');
     const draft = draftAcknowledgement(english, 'SUP-3');
@@ -90,7 +88,6 @@ describe('panel copy', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     const panel = panelFromCase(record);
     const visible = [panel.deadlineLabel, panel.nextStep, panel.obligationLine ?? '', panel.classification].join('\n');

@@ -24,7 +24,6 @@ const billingText = {
   description:
     'Quería comentar un cargo del recibo. Es la tercera vez que os lo digo y exijo que me devolváis los 48 €. También necesito la factura corregida.',
   created,
-  llmEnabled: false as const,
 };
 
 describe('Complaints Officer actions', () => {
@@ -72,7 +71,6 @@ describe('Complaints Officer actions', () => {
       summary: 'Sin agua',
       description: 'Desde las siete no sale agua de ningún grifo y el suministro contratado sigue activo.',
       created,
-      llmEnabled: false,
     });
     const status = complaintStatusView('SUP-15', record);
     expect(status.found).toBe(true);

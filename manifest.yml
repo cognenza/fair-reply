@@ -174,14 +174,6 @@ modules:
           required: true
           description: Key of the work item that should receive the internal note.
 
-  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/llm/
-  # Declared so a later opt-in does not need a manifest redesign.
-  # The default runtime path does not call @forge/llm. See FAIR_REPLY_LLM in the README.
-  llm:
-    - key: fair-reply-llm
-      model:
-        - claude
-
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/function/
   # Function keys are at most 23 characters.
   function:

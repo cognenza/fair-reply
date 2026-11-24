@@ -23,7 +23,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: spanishReplies,
       publicComments: spanishReplies,
-      llmEnabled: false,
     });
     expect(record.isComplaint).toBe(true);
     expect(record.filingLanguage).toBe('es');
@@ -39,7 +38,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: [englishReply],
       publicComments: [englishReply],
-      llmEnabled: false,
     });
     const covered = explainCoverage(record.points, [englishReply]);
     expect(record.answered).toEqual(covered.map((row) => row.answered));
@@ -62,7 +60,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: ['We have refunded the duplicate charge.'],
       publicComments: ['We have refunded the duplicate charge.'],
-      llmEnabled: false,
     });
     expect(record.isComplaint).toBe(true);
     expect(record.filingLanguage).toBe('en');
@@ -77,7 +74,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: replies,
       publicComments: replies,
-      llmEnabled: false,
     });
     expect(record.filingLanguage).toBe('es');
     expect(panelFromCase(record, 'SUP-14').article136Reminder).toBe(ARTICLE_136_REMINDER);
@@ -98,7 +94,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: replies,
       publicComments: replies,
-      llmEnabled: false,
     });
     expect(panelFromCase(record).article136Reminder).toBeNull();
   });
@@ -110,7 +105,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: ['Hemos abonado los 48 € del recibo duplicado de marzo.'],
       publicComments: ['Hemos abonado los 48 € del recibo duplicado de marzo.'],
-      llmEnabled: false,
     });
     expect(record.filingLanguage).toBe('en');
     expect(record.isComplaint).toBe(true);
@@ -124,7 +118,6 @@ describe('article 13.6 same-language reminder', () => {
       created,
       agentPublicReplies: ['Ok.'],
       publicComments: ['Ok.'],
-      llmEnabled: false,
     });
     expect(record.filingLanguage).toBe('es');
     expect(panelFromCase(record).article136Reminder).toBeNull();
@@ -135,7 +128,6 @@ describe('article 13.6 same-language reminder', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     expect(hours.isComplaint).toBe(false);
     expect(panelFromCase(hours).article136Reminder).toBeNull();
@@ -143,7 +135,6 @@ describe('article 13.6 same-language reminder', () => {
       summary,
       description,
       created,
-      llmEnabled: false,
     });
     expect(waiting.isComplaint).toBe(true);
     expect(waiting.analysedPublicComments ?? []).toEqual([]);

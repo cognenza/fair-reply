@@ -21,7 +21,6 @@ async function billingCase(agentPublicReplies?: string[]) {
       'Quería comentar un cargo del recibo. Es la tercera vez que os lo digo y exijo que me devolváis los 48 €. También necesito la factura corregida.',
     created,
     agentPublicReplies,
-    llmEnabled: false,
   });
 }
 
@@ -50,7 +49,6 @@ describe('case record', () => {
       description: 'Es la tercera vez que os lo digo y exijo que me devolváis los 48 €.',
       created,
       previous: dismissed,
-      llmEnabled: false,
     });
     expect(again.isComplaint).toBe(false);
     expect(again.deadlineAt).toBeNull();
@@ -62,7 +60,6 @@ describe('case record', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     });
     const confirmed = applyConfirmation(quiet, 'confirmed', 'Opening hours are a question, but a person still wants the general clock.', '2026-11-20T11:10:00.000Z');
     expect(confirmed.isComplaint).toBe(true);
@@ -176,7 +173,6 @@ describe('case record', () => {
       summary: 'Horario',
       description: '¿Cuál es el horario de la oficina?',
       created,
-      llmEnabled: false,
     }), 'SUP-14');
     expect(quiet.showDraft).toBe(false);
   });
@@ -361,7 +357,6 @@ describe('panel and reminders', () => {
       summary: 'Sin agua',
       description: 'Desde las siete no sale agua de ningún grifo y el suministro contratado sigue activo.',
       created,
-      llmEnabled: false,
     });
     expect(record.category).toBe('outage');
     expect(record.deadlineAt).toBe('2026-11-06T11:02:00.000Z');
