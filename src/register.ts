@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver';
 import { createDemoSamples } from './demo/jira';
-import { searchRegisterIssues } from './jira/store';
-import { clockClass, registerJql, registerState, registerTable, type RegisterSource, type RegisterState } from './register/model';
+import type { RegisterState } from './register/model';
+import { PROJECT_KEY_PATTERN, readRegister, registerView } from './register/read';
 import { isServiceDeskProject, SERVICE_PROJECT_LINE } from './workflow/projectScope';
 
 const resolver = new Resolver();
@@ -17,36 +17,32 @@ function stateFrom(payload: unknown): RegisterState | 'all' {
   return 'all';
 }
 
+/** Keys this page already created or was told about. Only keys of this project are kept. */
+function knownKeysFrom(payload: unknown, projectKey: string): string[] {
+  const value = payload && typeof payload === 'object' && 'knownKeys' in payload ? (payload as { knownKeys?: unknown }).knownKeys : [];
+  if (!Array.isArray(value)) return [];
+  const keys = value.filter((key): key is string => typeof key === 'string' && key.startsWith(`${projectKey}-`) && /^\d+$/.test(key.slice(projectKey.length + 1)));
+  return [...new Set(keys)].slice(0, 20);
+}
+
 resolver.define('getRegister', async ({ payload, context }) => {
   const project = projectFrom(context);
   const projectKey = project.key;
   if (project.type && !isServiceDeskProject(project.type)) {
     return { error: SERVICE_PROJECT_LINE, rows: [], notice: null, csv: '' };
   }
-  if (!projectKey || !/^[A-Z][A-Z0-9]+$/.test(projectKey)) {
+  if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) {
     return { error: 'Open this page from a project.', rows: [], notice: null, csv: '' };
   }
   const state = stateFrom(payload);
   try {
-    const found = await searchRegisterIssues(registerJql(projectKey, state));
-    const sources: RegisterSource[] = [];
-    for (const issue of found.issues) {
-      const record = issue.property;
-      if (!record || typeof record.isComplaint !== 'boolean') continue;
-      sources.push({
-        key: issue.key,
-        summary: issue.summary,
-        state: record.fairReplyState ?? registerState(record),
-        clockClass: clockClass(record.category),
-        deadlineAt: record.deadlineAt ?? null,
-      });
-    }
-    const table = registerTable(sources, new Date(), state);
+    const read = await readRegister({ projectKey, state });
+    const table = registerView(read.entries, new Date(), state, read.more);
     return {
       error: null as string | null,
       rows: table.rows,
       csv: table.csv,
-      notice: table.notice ?? (found.more ? 'Showing 50. More work items match. Narrow the state filter.' : null),
+      notice: table.notice,
     };
   } catch (error) {
     return {
@@ -58,20 +54,20 @@ resolver.define('getRegister', async ({ payload, context }) => {
   }
 });
 
-resolver.define('createSamples', async ({ context }) => {
+resolver.define('createSamples', async ({ payload, context }) => {
   const project = projectFrom(context);
   if (project.type && !isServiceDeskProject(project.type)) {
-    return { error: SERVICE_PROJECT_LINE, created: [], skipped: [], message: SERVICE_PROJECT_LINE };
+    return { error: SERVICE_PROJECT_LINE, created: [], skipped: [], existing: [], message: SERVICE_PROJECT_LINE };
   }
   const projectKey = project.key;
-  if (!projectKey || !/^[A-Z][A-Z0-9]+$/.test(projectKey)) {
-    return { error: 'Open this page from a project. Nothing was created.', created: [], skipped: [], message: 'Nothing was created.' };
+  if (!projectKey || !PROJECT_KEY_PATTERN.test(projectKey)) {
+    return { error: 'Open this page from a project. Nothing was created.', created: [], skipped: [], existing: [], message: 'Nothing was created.' };
   }
   try {
-    return await createDemoSamples(projectKey);
+    return await createDemoSamples(projectKey, knownKeysFrom(payload, projectKey));
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not create the samples.';
-    return { error: message, created: [] as string[], skipped: [] as string[], message };
+    return { error: message, created: [] as string[], skipped: [] as string[], existing: [] as string[], message };
   }
 });
 

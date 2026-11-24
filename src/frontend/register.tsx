@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, { Button, CodeBlock, DynamicTable, Heading, Link, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import type { RegisterRow } from '../register/model';
@@ -23,21 +23,34 @@ const Setup = () => {
   const [armed, setArmed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Set before the first await, so a second click cannot start a second create while one is running. */
+  const inFlight = useRef(false);
+  /** Sample keys this page created or was told about. Sent back so a repeat click finds them before search does. */
+  const knownKeys = useRef<string[]>([]);
 
   const create = async () => {
+    if (inFlight.current) return;
     if (!armed) {
       setArmed(true);
       setMessage('This creates the 3 requests from the demo guide in this project. Click again to confirm. Nothing is created until you do.');
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     try {
-      const result = (await invoke('createSamples')) as { message?: string; error?: string | null };
+      const result = (await invoke('createSamples', { knownKeys: knownKeys.current })) as {
+        message?: string;
+        error?: string | null;
+        created?: string[];
+        existing?: string[];
+      };
+      knownKeys.current = [...new Set([...knownKeys.current, ...(result.existing ?? []), ...(result.created ?? [])])];
       setMessage(result.message || result.error || 'Done.');
       setArmed(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not create the samples. Nothing further was created.');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };

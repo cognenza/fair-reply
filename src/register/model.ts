@@ -5,7 +5,21 @@ export type RegisterState = 'not-complaint' | 'complaint' | 'uncovered' | 'ready
 
 export const REGISTER_STATES: RegisterState[] = ['not-complaint', 'complaint', 'uncovered', 'ready'];
 
+/** Complaints that are not ready to close: an open point, no public reply, or no points extracted. */
+export const OPEN_STATES: RegisterState[] = ['complaint', 'uncovered'];
+
+/** One state, every state, or the open complaints. */
+export type RegisterFilter = RegisterState | 'all' | 'open';
+
+export function filterStates(filter: RegisterFilter): RegisterState[] {
+  if (filter === 'all') return REGISTER_STATES;
+  if (filter === 'open') return OPEN_STATES;
+  return [filter];
+}
+
 export const REGISTER_LIMIT = 50;
+
+const HOUR_MS = 3_600_000;
 
 export interface RegisterSource {
   key: string;
@@ -24,6 +38,8 @@ export interface RegisterRow {
   timeLeft: string;
   overdue: 'yes' | 'no';
   deadlineAt: string | null;
+  /** Whole hours to the deadline, the number behind `timeLeft`. Negative once the deadline has passed. Null with no deadline. */
+  hoursLeft: number | null;
 }
 
 export interface RegisterTable {
@@ -56,6 +72,26 @@ export function indexDeadline(iso: string | null | undefined): string | undefine
   return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
+export interface RegisterEntry {
+  source: RegisterSource;
+  /** The stored case the row was built from. */
+  record: FairReplyCase;
+}
+
+/** One row source from one stored case. The register page and Complaints Officer both build rows here. */
+export function registerEntry(key: string, summary: string, record: FairReplyCase): RegisterEntry {
+  return {
+    record,
+    source: {
+      key,
+      summary,
+      state: record.fairReplyState ?? registerState(record),
+      clockClass: clockClass(record.category),
+      deadlineAt: record.deadlineAt ?? null,
+    },
+  };
+}
+
 export function withRegisterIndex(record: FairReplyCase): FairReplyCase {
   const deadline = indexDeadline(record.deadlineAt);
   const next: FairReplyCase = {
@@ -82,19 +118,41 @@ export function timeLeft(deadlineAt: string | null, now: Date): string {
   const ms = new Date(deadlineAt).getTime() - now.getTime();
   if (!Number.isFinite(ms)) return '';
   if (ms < 0) return 'overdue';
-  const hours = Math.floor(ms / 3_600_000);
+  const hours = Math.floor(ms / HOUR_MS);
   if (hours < 48) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
 }
 
-export function registerJql(projectKey: string, state: RegisterState | 'all'): string {
-  const project = `project = "${projectKey}"`;
-  const order = 'ORDER BY fairReplyDeadline ASC';
-  if (state === 'all') {
-    const any = REGISTER_STATES.map((value) => `fairReplyState = "${value}"`).join(' OR ');
-    return `${project} AND (${any}) ${order}`;
-  }
-  return `${project} AND fairReplyState = "${state}" ${order}`;
+/** Same whole hours `timeLeft` prints. Rounded toward zero, so 30 minutes past the deadline is 0, not -1. */
+export function hoursLeft(deadlineAt: string | null, now: Date): number | null {
+  if (!deadlineAt) return null;
+  const ms = new Date(deadlineAt).getTime() - now.getTime();
+  if (!Number.isFinite(ms)) return null;
+  const hours = Math.trunc(ms / HOUR_MS);
+  return hours === 0 ? 0 : hours;
+}
+
+/** The deadline has passed. The register column and the overdue list both use this. */
+export function isOverdue(deadlineAt: string | null, now: Date): boolean {
+  return deadlineAt != null && new Date(deadlineAt).getTime() < now.getTime();
+}
+
+export interface RegisterJqlOptions {
+  /** Adds `projectType = service_desk`. Always added when there is no project key. */
+  serviceProjectsOnly?: boolean;
+  /** Leaves out resolved and closed work items, which is status category Done. */
+  unresolvedOnly?: boolean;
+}
+
+/** One JQL builder for the register page and for Complaints Officer. A null project key reads every service project. */
+export function registerJql(projectKey: string | null, state: RegisterFilter, options: RegisterJqlOptions = {}): string {
+  const clauses: string[] = [];
+  if (projectKey) clauses.push(`project = "${projectKey}"`);
+  if (!projectKey || options.serviceProjectsOnly) clauses.push('projectType = service_desk');
+  const states = filterStates(state).map((value) => `fairReplyState = "${value}"`);
+  clauses.push(states.length > 1 ? `(${states.join(' OR ')})` : states.join(''));
+  if (options.unresolvedOnly) clauses.push('statusCategory != Done');
+  return `${clauses.join(' AND ')} ORDER BY fairReplyDeadline ASC`;
 }
 
 function csvCell(value: string): string {
@@ -102,8 +160,9 @@ function csvCell(value: string): string {
   return value;
 }
 
-export function registerTable(sources: RegisterSource[], now: Date, state: RegisterState | 'all'): RegisterTable {
-  const filtered = sources.filter((source) => state === 'all' || source.state === state);
+export function registerTable(sources: RegisterSource[], now: Date, state: RegisterFilter): RegisterTable {
+  const wanted = filterStates(state);
+  const filtered = sources.filter((source) => wanted.includes(source.state));
   const sorted = [...filtered].sort((left, right) => {
     if (!left.deadlineAt && !right.deadlineAt) return left.key.localeCompare(right.key);
     if (!left.deadlineAt) return 1;
@@ -120,8 +179,9 @@ export function registerTable(sources: RegisterSource[], now: Date, state: Regis
     clockClass: source.clockClass,
     deadlineMadrid: formatMadrid(source.deadlineAt),
     timeLeft: timeLeft(source.deadlineAt, now),
-    overdue: source.deadlineAt != null && new Date(source.deadlineAt).getTime() < now.getTime() ? 'yes' : 'no',
+    overdue: isOverdue(source.deadlineAt, now) ? 'yes' : 'no',
     deadlineAt: source.deadlineAt,
+    hoursLeft: hoursLeft(source.deadlineAt, now),
   }));
   const header = ['Key', 'Summary', 'State', 'Clock class', 'Deadline Europe/Madrid', 'Time left', 'Overdue'];
   const lines = [
@@ -135,4 +195,30 @@ export function registerTable(sources: RegisterSource[], now: Date, state: Regis
     notice: more ? `Showing ${REGISTER_LIMIT} of ${sorted.length}. Narrow the state filter to see the rest.` : null,
     csv: lines.join('\n'),
   };
+}
+
+export interface DeadlineSplit {
+  /** Deadline from now to the end of the window. */
+  atRisk: RegisterRow[];
+  /** Deadline already passed. Never part of `atRisk`. */
+  overdue: RegisterRow[];
+  /** Deadline after the window, or no deadline. */
+  later: RegisterRow[];
+}
+
+/**
+ * Split register rows around a window of `horizonHours` from `now`.
+ * Each row lands in exactly one list, in the order the register gave them.
+ */
+export function splitByDeadline(rows: RegisterRow[], now: Date, horizonHours: number): DeadlineSplit {
+  const end = now.getTime() + horizonHours * HOUR_MS;
+  const split: DeadlineSplit = { atRisk: [], overdue: [], later: [] };
+  for (const row of rows) {
+    const due = row.deadlineAt ? new Date(row.deadlineAt).getTime() : Number.NaN;
+    if (!Number.isFinite(due)) split.later.push(row);
+    else if (isOverdue(row.deadlineAt, now)) split.overdue.push(row);
+    else if (due <= end) split.atRisk.push(row);
+    else split.later.push(row);
+  }
+  return split;
 }

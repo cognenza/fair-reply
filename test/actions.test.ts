@@ -3,10 +3,11 @@ import { analyseTicket, applyConfirmation } from '../src/case/analyse';
 import type { FairReplyCase } from '../src/case/types';
 import { publicRepliesNeedRefresh, refreshStoredCase } from '../src/case/refresh';
 import { formatCheckedDidNotCover, formatCoveringReply } from '../src/detect/coverage';
-import { horizonHoursFrom } from '../src/actions';
+import { horizonHoursFrom, projectKeyFrom } from '../src/actions';
+import { registerEntry, registerTable, withRegisterIndex, type RegisterEntry, type RegisterRow } from '../src/register/model';
 import {
-  AT_RISK_EMPTY,
   AT_RISK_REFRESH_LIMIT,
+  AT_RISK_SOURCE,
   atRiskView,
   complaintStatusView,
   coverageView,
@@ -16,6 +17,16 @@ import {
   REMINDER_NOTE,
 } from '../src/rovo/view';
 import { reminderText } from '../src/workflow/remind';
+
+/** Register entries for stored cases, as the register read builds them. */
+function entriesFor(cases: Array<{ issueKey: string; record: FairReplyCase }>): RegisterEntry[] {
+  return cases.map((row) => registerEntry(row.issueKey, `Summary of ${row.issueKey}`, withRegisterIndex(row.record)));
+}
+
+/** The rows the register shows for open complaints. The at-risk view takes these and nothing else. */
+function openRows(entries: RegisterEntry[], now: Date): RegisterRow[] {
+  return registerTable(entries.map((entry) => entry.source), now, 'open').rows;
+}
 
 const created = '2026-11-06T09:02:00.000Z';
 
@@ -80,10 +91,19 @@ describe('Complaints Officer actions', () => {
     expect(status.ruleLabel).toMatch(/2 clock hours/);
     expect(status.ruleLabel).toMatch(/not a repair promise/i);
     expect(status.whyClock).toMatch(/not a promise to repair/i);
-    const listed = atRiskView([{ issueKey: 'SUP-15', record }], new Date('2026-11-06T10:00:00.000Z'), 48);
-    expect(listed.count).toBe(1);
-    expect(listed.complaints[0]?.headline).toBe('Uncovered points');
-    expect(listed.complaints[0]?.ruleLabel).toBe(status.ruleLabel);
+    const now = new Date('2026-11-06T10:00:00.000Z');
+    const listed = atRiskView({ rows: openRows(entriesFor([{ issueKey: 'SUP-15', record }]), now), now, horizonHours: 48 });
+    expect(listed.atRiskCount).toBe(1);
+    expect(listed.overdueCount).toBe(0);
+    expect(listed.atRisk[0]).toMatchObject({
+      key: 'SUP-15',
+      state: 'uncovered',
+      clockClass: 'Continuity, 2 clock hours',
+      deadlineAt: record.deadlineAt,
+      deadlineMadrid: '2026-11-06 12:02',
+      timeLeft: '1h',
+      hoursLeft: 1,
+    });
     expect(listed.reminderNote).toMatch(/do not send the customer reply/i);
     expect(reminderText(record, 'SUP-15')).toMatch(/does not send a reply to the customer/i);
     expect(reminderText(record, 'SUP-15')).toMatch(/internal note/i);
@@ -157,8 +177,11 @@ describe('Complaints Officer actions', () => {
       issueKey: `SUP-${index + 1}`,
       record: stubCase(new Date(now.getTime() + (index + 1) * 60 * 60 * 1000).toISOString()),
     }));
+    // Due after the window: listed by the register, but not read again in this call.
+    const later = { issueKey: 'SUP-99', record: stubCase(new Date(now.getTime() + 72 * 60 * 60 * 1000).toISOString()) };
+    const entries = entriesFor([...rows, later]);
     const seen: string[] = [];
-    const result = await refreshAtRiskRows(rows, now, 48, async (issueKey, record) => {
+    const result = await refreshAtRiskRows(entries, now, 48, async (issueKey, record) => {
       seen.push(issueKey);
       if (issueKey === 'SUP-2') throw new Error('work item cannot be read');
       if (issueKey === 'SUP-1') {
@@ -168,9 +191,13 @@ describe('Complaints Officer actions', () => {
     });
     expect(seen).toEqual(rows.slice(0, AT_RISK_REFRESH_LIMIT).map((row) => row.issueKey));
     expect(result.stats).toEqual({ refreshLimit: AT_RISK_REFRESH_LIMIT, refreshed: 1, skipped: 1, deferred: 2 });
-    expect(result.rows.find((row) => row.issueKey === 'SUP-2')?.record.answered).toEqual([]);
-    const listed = atRiskView(result.rows, now, 48, result.stats);
-    expect(listed.complaints.some((row) => row.issueKey === 'SUP-1')).toBe(false);
+    expect(result.entries.find((entry) => entry.source.key === 'SUP-2')?.record.answered).toEqual([]);
+    expect(result.entries.find((entry) => entry.source.key === 'SUP-1')?.source.state).toBe('ready');
+    const listed = atRiskView({ rows: openRows(result.entries, now), now, horizonHours: 48, stats: result.stats });
+    expect(listed.atRisk.some((row) => row.key === 'SUP-1')).toBe(false);
+    expect(listed.atRisk.map((row) => row.key)).toEqual(rows.slice(1).map((row) => row.issueKey));
+    expect(listed.laterCount).toBe(1);
+    expect(listed.nextLater?.key).toBe('SUP-99');
     expect(listed.deferred).toBe(2);
     expect(publicRepliesNeedRefresh(rows[0]!.record, rows[0]!.record.analysedPublicComments ?? [])).toBe(false);
   });
@@ -180,22 +207,59 @@ describe('Complaints Officer actions', () => {
     expect(horizonHoursFrom(Number.NaN)).toBe(48);
     expect(horizonHoursFrom(0)).toBe(48);
     expect(horizonHoursFrom(-4)).toBe(48);
+    expect(horizonHoursFrom('')).toBe(48);
+    expect(horizonHoursFrom('soon')).toBe(48);
     expect(horizonHoursFrom(6)).toBe(6);
-    const empty = atRiskView([], new Date('2026-11-06T10:00:00.000Z'), 48);
-    expect(empty.count).toBe(0);
-    expect(empty.complaints).toEqual([]);
-    expect(empty.emptyMessage).toBe(AT_RISK_EMPTY);
+    expect(horizonHoursFrom('72')).toBe(72);
+    const empty = atRiskView({ rows: [], now: new Date('2026-11-06T10:00:00.000Z') });
+    expect(empty.horizonHours).toBe(48);
+    expect(empty.atRiskCount).toBe(0);
+    expect(empty.atRisk).toEqual([]);
+    expect(empty.overdueCount).toBe(0);
+    expect(empty.overdue).toEqual([]);
+    expect(empty.message).toContain('No open complaints are indexed in the service projects on this site.');
+    expect(empty.message).toContain(AT_RISK_SOURCE);
   });
 
   it('leaves a ready-to-close complaint out of the at-risk list', () => {
     const now = new Date('2026-11-06T10:00:00.000Z');
-    const ready = stubCase(now.toISOString());
+    const ready = stubCase(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
     ready.hasPublicReply = true;
     ready.points = ['The invoice is wrong.'];
     ready.answered = [true];
-    const listed = atRiskView([{ issueKey: 'SUP-9', record: ready }], now, 48);
-    expect(listed.count).toBe(0);
-    expect(listed.complaints).toEqual([]);
+    const listed = atRiskView({ rows: openRows(entriesFor([{ issueKey: 'SUP-9', record: ready }]), now), now, horizonHours: 48 });
+    expect(listed.atRiskCount).toBe(0);
+    expect(listed.atRisk).toEqual([]);
+    expect(listed.overdue).toEqual([]);
+  });
+
+  it('never puts a passed deadline in the at-risk list', () => {
+    const now = new Date('2026-11-06T10:00:00.000Z');
+    const cases = [
+      { issueKey: 'SUP-1', record: stubCase('2026-10-31T10:00:00.000Z') },
+      { issueKey: 'SUP-2', record: stubCase('2026-11-06T09:59:59.000Z') },
+      { issueKey: 'SUP-3', record: stubCase('2026-11-06T10:00:00.000Z') },
+      { issueKey: 'SUP-4', record: stubCase('2026-11-08T10:00:00.000Z') },
+      { issueKey: 'SUP-5', record: stubCase('2026-11-08T10:00:00.001Z') },
+    ];
+    const listed = atRiskView({ rows: openRows(entriesFor(cases), now), now, horizonHours: 48, projectKey: 'SUP' });
+    expect(listed.overdue.map((row) => row.key)).toEqual(['SUP-1', 'SUP-2']);
+    expect(listed.atRisk.map((row) => row.key)).toEqual(['SUP-3', 'SUP-4']);
+    expect(listed.laterCount).toBe(1);
+    expect(listed.nextLater?.key).toBe('SUP-5');
+    expect(listed.overdue.every((row) => row.overdue === 'yes' && row.timeLeft === 'overdue')).toBe(true);
+    expect(listed.atRisk.map((row) => row.timeLeft)).toEqual(['0h', '2d']);
+    expect(listed.atRisk.map((row) => row.hoursLeft)).toEqual([0, 48]);
+    expect(listed.scope).toBe('project SUP');
+  });
+
+  it('reads the project from the Rovo context, or from the work item key', () => {
+    expect(projectKeyFrom({ context: { jira: { projectKey: 'ITS' } } })).toBe('ITS');
+    expect(projectKeyFrom({ context: { jira: { issueKey: 'SUP-12' } } })).toBe('SUP');
+    expect(projectKeyFrom({}, { extension: { project: { key: 'HELP' } } })).toBe('HELP');
+    expect(projectKeyFrom({ context: { jira: { issueKey: 1, projectKey: 7 } } })).toBeNull();
+    expect(projectKeyFrom({ context: { jira: { projectKey: 'ITS" OR project = "X' } } })).toBeNull();
+    expect(projectKeyFrom({})).toBeNull();
   });
 });
 

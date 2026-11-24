@@ -260,13 +260,62 @@ describe('scheduled sweep', () => {
     expect(mocks.kvsSet.mock.calls.some((call) => call[0] === caseStorageKey('SUP-KEPT'))).toBe(false);
   });
 
-  it('returns an empty at-risk list when the KVS index cannot be read', async () => {
-    mocks.kvsGet.mockRejectedValue(new Error('Request principal is not authorized to use storage resource'));
+  it('builds the at-risk list from the register search, so an unreadable KVS mirror does not empty it', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-10T09:02:00.000Z'));
+    try {
+      mocks.kvsGet.mockRejectedValue(new Error('Request principal is not authorized to use storage resource'));
+      const stored = {
+        isComplaint: true,
+        quote: 'Es la tercera vez que os lo digo y exijo que me devolváis los 48 €.',
+        category: 'billing',
+        startedAt: created,
+        deadlineAt: '2026-11-11T09:02:00.000Z',
+        points: ['devolváis los 48 €'],
+        answered: [false],
+        confirmation: 'pending',
+        hasPublicReply: false,
+        analysedPublicComments: [],
+        engine: 'rules',
+        needsHumanReview: true,
+        remindedAt: null,
+        ruleLabel: 'billing',
+        fairReplyState: 'uncovered',
+        fairReplyDeadline: '2026-11-11T09:02:00Z',
+        fairReplyIsComplaint: 'true',
+      };
+      const searches: string[] = [];
+      mocks.requestJira.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+        if (String(url).includes('/search/jql')) {
+          searches.push((JSON.parse(init?.body ?? '{}') as { jql?: string }).jql ?? '');
+          return http(200, { issues: [{ key: 'SUP-7', fields: { summary: 'Duda sobre mi factura' }, properties: { 'fairreply.case': stored } }] });
+        }
+        if (String(url).includes('/comment')) return http(200, { comments: [], total: 0 });
+        return http(500, {});
+      });
+      const { listAtRisk } = await import('../src/actions');
+      const result = await listAtRisk({ horizonHours: Number.NaN });
+      expect(result.error).toBeNull();
+      expect(result.horizonHours).toBe(48);
+      expect(result.atRisk.map((row) => row.key)).toEqual(['SUP-7']);
+      expect(result.atRisk[0]).toMatchObject({ summary: 'Duda sobre mi factura', clockClass: 'Billing, 5 calendar days', deadlineMadrid: '2026-11-11 10:02', timeLeft: '24h' });
+      expect(result.overdue).toEqual([]);
+      expect(searches).toEqual([
+        'projectType = service_desk AND (fairReplyState = "complaint" OR fairReplyState = "uncovered") AND statusCategory != Done ORDER BY fairReplyDeadline ASC',
+      ]);
+      expect(mocks.kvsGet).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns no items and the error when the register search fails', async () => {
+    mocks.requestJira.mockResolvedValue(http(403));
     const { listAtRisk } = await import('../src/actions');
-    const result = await listAtRisk({ horizonHours: Number.NaN });
-    expect(result.horizonHours).toBe(48);
-    expect(result.count).toBe(0);
-    expect(result.complaints).toEqual([]);
-    expect(result.error).toMatch(/not authorized/i);
+    const result = await listAtRisk({ horizonHours: 12, context: { jira: { projectKey: 'SUP' } } });
+    expect(result.horizonHours).toBe(12);
+    expect(result.atRisk).toEqual([]);
+    expect(result.overdue).toEqual([]);
+    expect(result.error).toMatch(/Could not search the complaints register \(403\)/);
   });
 });

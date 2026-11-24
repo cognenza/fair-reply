@@ -1,25 +1,52 @@
 import { confirmDecision, secondOpinionFromText } from './agent/opinion';
 import type { FairReplyCase } from './case/types';
-import { fetchIssue, readCaseProperty, readMirroredCase, listMirroredCases, postInternalComment } from './jira/store';
+import { fetchIssue, readCaseProperty, readMirroredCase, postInternalComment } from './jira/store';
+import { PROJECT_KEY_PATTERN, readRegister, registerView, type RegisterQuery } from './register/read';
 import { internalDraftNote } from './rovo/internalNote';
 import { persistCase, refreshCaseFromIssue } from './runtime';
-import { atRiskView, complaintStatusView, coverageView, draftView, refreshAtRiskRows } from './rovo/view';
+import { AT_RISK_UNREADABLE, atRiskView, complaintStatusView, coverageView, draftView, refreshAtRiskRows } from './rovo/view';
 
 interface ActionPayload {
   issueKey?: string;
-  horizonHours?: number;
+  horizonHours?: number | string;
   decision?: string;
   reason?: string;
-  context?: { jira?: { issueKey?: string } };
+  context?: { jira?: { issueKey?: unknown; projectKey?: unknown } };
 }
 
 interface ActionContext {
-  extension?: { issue?: { key?: string } };
+  extension?: { issue?: { key?: string }; project?: { key?: string } };
 }
 
 function issueKeyFrom(payload: ActionPayload, context?: ActionContext): string | null {
-  return payload.issueKey || payload.context?.jira?.issueKey || context?.extension?.issue?.key || null;
+  const fromRovo = payload.context?.jira?.issueKey;
+  return payload.issueKey || (typeof fromRovo === 'string' ? fromRovo : '') || context?.extension?.issue?.key || null;
 }
+
+/**
+ * The project Rovo was opened on, when it says so. Rovo sends it only on some pages.
+ * Null means the at-risk list covers every service project on the site.
+ */
+export function projectKeyFrom(payload: ActionPayload, context?: ActionContext): string | null {
+  for (const value of [payload.context?.jira?.projectKey, context?.extension?.project?.key]) {
+    if (typeof value === 'string' && PROJECT_KEY_PATTERN.test(value)) return value;
+  }
+  for (const value of [payload.context?.jira?.issueKey, context?.extension?.issue?.key]) {
+    const prefix = typeof value === 'string' ? /^([A-Z][A-Z0-9]+)-\d+$/.exec(value)?.[1] : undefined;
+    if (prefix && PROJECT_KEY_PATTERN.test(prefix)) return prefix;
+  }
+  return null;
+}
+
+/**
+ * The register filter behind the at-risk list: complaints that are not ready to close,
+ * on work items that are not resolved or closed, in service projects.
+ */
+export const AT_RISK_FILTER: Omit<RegisterQuery, 'projectKey'> & { state: 'open' } = {
+  state: 'open',
+  unresolvedOnly: true,
+  serviceProjectsOnly: true,
+};
 
 async function loadCase(issueKey: string): Promise<FairReplyCase | null> {
   return (await readCaseProperty(issueKey)) ?? (await readMirroredCase(issueKey));
@@ -38,22 +65,34 @@ export async function getComplaintStatus(payload: ActionPayload = {}, context?: 
   return complaintStatusView(issueKey, await loadFreshCase(issueKey));
 }
 
-/** A missing or unusable horizon stays on the 48-hour default. */
+/** A missing or unusable horizon stays on the 48-hour default. A number sent as text still counts. */
 export function horizonHoursFrom(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return 48;
-  return value;
+  const hours = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) return 48;
+  return hours;
 }
 
-export async function listAtRisk(payload: ActionPayload = {}) {
+/**
+ * Reads the Complaints register, the same search and the same rows as the project page,
+ * then splits the open complaints into at risk (deadline inside the window) and overdue.
+ * The KVS mirror is not read here.
+ */
+export async function listAtRisk(payload: ActionPayload = {}, context?: ActionContext) {
   const horizonHours = horizonHoursFrom(payload.horizonHours);
+  const projectKey = projectKeyFrom(payload, context);
   const now = new Date();
   try {
-    const rows = await listMirroredCases();
-    const refreshed = await refreshAtRiskRows(rows, now, horizonHours, refreshCaseFromIssue);
-    return { ...atRiskView(refreshed.rows, now, horizonHours, refreshed.stats), error: null as string | null };
+    const read = await readRegister({ projectKey, ...AT_RISK_FILTER });
+    const refreshed = await refreshAtRiskRows(read.entries, now, horizonHours, refreshCaseFromIssue);
+    const table = registerView(refreshed.entries, now, AT_RISK_FILTER.state, read.more);
+    return {
+      ...atRiskView({ rows: table.rows, now, horizonHours, projectKey, more: read.more, stats: refreshed.stats }),
+      error: null as string | null,
+    };
   } catch (error) {
     return {
-      ...atRiskView([], now, horizonHours),
+      ...atRiskView({ rows: [], now, horizonHours, projectKey }),
+      message: AT_RISK_UNREADABLE,
       error: error instanceof Error ? error.message : 'Could not read the complaint index.',
     };
   }

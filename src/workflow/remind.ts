@@ -33,11 +33,3 @@ export function reminderText(record: FairReplyCase, issueKey: string): string {
     'This is an internal note. It does not send a reply to the customer, it does not resolve the request, and it is not legal advice. A human confirms the deadline.',
   ].join('\n');
 }
-
-export function isAtRisk(record: FairReplyCase, now: Date, horizonHours = 48): boolean {
-  if (!record.isComplaint || !record.deadlineAt) return false;
-  const open = unansweredPoints(record.points, record.answered);
-  if (record.hasPublicReply && open.length === 0 && record.points.length > 0) return false;
-  const hoursLeft = (new Date(record.deadlineAt).getTime() - now.getTime()) / HOUR_MS;
-  return hoursLeft <= horizonHours;
-}

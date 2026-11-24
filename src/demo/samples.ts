@@ -17,6 +17,9 @@ export const DEMO_SAMPLES = [
   },
 ] as const;
 
+/** Every request this page creates carries this label. It is how an earlier set is recognised. */
+export const SAMPLE_LABEL = 'fair-reply-sample';
+
 const ISSUE_TYPE_NAMES = ['Service Request', 'Service request', '[System] Service request', 'Request', 'Task'];
 
 export interface IssueTypeChoice {
@@ -34,13 +37,23 @@ export function chooseSampleIssueType(types: IssueTypeChoice[]): string | null {
   return null;
 }
 
+/** A work item in the project that already carries the sample label. */
+export interface ExistingSample {
+  key: string;
+  summary: string;
+}
+
 export interface SamplePlan {
   error: string | null;
   toCreate: Array<(typeof DEMO_SAMPLES)[number]>;
   skipped: string[];
 }
 
-export function planSampleCreates(existingSummaries: readonly string[], issueTypeId: string | null): SamplePlan {
+/**
+ * A sample is created only when no labelled request has its summary, and never past one full set:
+ * labelled requests plus new ones stay at three or fewer.
+ */
+export function planSampleCreates(existing: readonly ExistingSample[], issueTypeId: string | null): SamplePlan {
   if (!issueTypeId) {
     return {
       error: 'This project has no Service Request, Request, or Task issue type. Nothing was created.',
@@ -48,11 +61,12 @@ export function planSampleCreates(existingSummaries: readonly string[], issueTyp
       skipped: [],
     };
   }
-  const existing = new Set(existingSummaries);
+  const present = new Set(existing.map((sample) => sample.summary));
+  const room = Math.max(0, DEMO_SAMPLES.length - existing.length);
   return {
     error: null,
-    toCreate: DEMO_SAMPLES.filter((sample) => !existing.has(sample.summary)),
-    skipped: DEMO_SAMPLES.filter((sample) => existing.has(sample.summary)).map((sample) => sample.summary),
+    toCreate: DEMO_SAMPLES.filter((sample) => !present.has(sample.summary)).slice(0, room),
+    skipped: DEMO_SAMPLES.filter((sample) => present.has(sample.summary)).map((sample) => sample.summary),
   };
 }
 
@@ -60,28 +74,38 @@ export interface SampleCreateResult {
   error: string | null;
   created: string[];
   skipped: string[];
+  /** Keys of the labelled sample requests that were already in the project. */
+  existing: string[];
   message: string;
+}
+
+function issueNumber(key: string): number {
+  return Number(key.slice(key.lastIndexOf('-') + 1)) || 0;
 }
 
 export async function runSampleCreate(
   projectTypeKey: string | null | undefined,
   deps: {
     loadIssueTypes: () => Promise<IssueTypeChoice[]>;
-    findSummaries: () => Promise<string[]>;
+    /** Requests in the project that carry the sample label. */
+    findExisting: () => Promise<ExistingSample[]>;
     createIssue: (sample: (typeof DEMO_SAMPLES)[number], issueTypeId: string) => Promise<string>;
   },
 ): Promise<SampleCreateResult> {
   if (!isServiceDeskProject(projectTypeKey)) {
-    return { error: SERVICE_PROJECT_LINE, created: [], skipped: [], message: SERVICE_PROJECT_LINE };
+    return { error: SERVICE_PROJECT_LINE, created: [], skipped: [], existing: [], message: SERVICE_PROJECT_LINE };
   }
   const issueTypeId = chooseSampleIssueType(await deps.loadIssueTypes());
   const plan = planSampleCreates([], issueTypeId);
   if (!issueTypeId || plan.error) {
     const error = plan.error ?? 'This project has no Service Request, Request, or Task issue type. Nothing was created.';
-    return { error, created: [], skipped: [], message: error };
+    return { error, created: [], skipped: [], existing: [], message: error };
   }
-  const existing = await deps.findSummaries();
-  const ready = planSampleCreates(existing, issueTypeId);
+  const byKey = new Map<string, ExistingSample>();
+  for (const sample of await deps.findExisting()) byKey.set(sample.key, sample);
+  const found = [...byKey.values()].sort((left, right) => issueNumber(left.key) - issueNumber(right.key));
+  const existing = found.map((sample) => sample.key);
+  const ready = planSampleCreates(found, issueTypeId);
   const created: string[] = [];
   for (const sample of ready.toCreate) {
     try {
@@ -91,19 +115,15 @@ export async function runSampleCreate(
       const message = created.length === 0
         ? `${detail} Nothing was created.`
         : `Stopped after creating ${created.join(', ')}. ${detail} Nothing further was created.`;
-      return { error: message, created, skipped: ready.skipped, message };
+      return { error: message, created, skipped: ready.skipped, existing, message };
     }
   }
-  return { error: null, created, skipped: ready.skipped, message: sampleMessage(created, ready.skipped) };
+  return { error: null, created, skipped: ready.skipped, existing, message: sampleMessage(created, existing) };
 }
 
-export function sampleMessage(created: string[], skipped: string[]): string {
-  if (created.length === 0 && skipped.length === DEMO_SAMPLES.length) {
-    return 'All 3 sample requests already exist. Nothing new was created.';
-  }
-  const parts: string[] = [];
-  if (skipped.length > 0) parts.push(`Already present: ${skipped.join(', ')}.`);
-  if (created.length > 0) parts.push(`Created ${created.join(', ')}.`);
-  if (parts.length === 0) return 'Nothing was created.';
-  return parts.join(' ');
+/** `existing` is the keys of the labelled requests found before anything was created. */
+export function sampleMessage(created: string[], existing: string[]): string {
+  const already = existing.length > 0 ? `Sample requests already exist: ${existing.join(', ')}.` : '';
+  if (created.length === 0) return already ? `${already} Nothing was created.` : 'Nothing was created.';
+  return [already, `Created ${created.join(', ')}.`].filter(Boolean).join(' ');
 }
