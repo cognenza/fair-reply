@@ -189,3 +189,18 @@ export async function listMirroredCases(): Promise<Array<{ issueKey: string; rec
   }
   return rows;
 }
+
+export interface ReminderState {
+  keys: string[];
+  lastAt: string;
+}
+
+export async function readReminderState(issueKey: string): Promise<ReminderState | null> {
+  const { kvs } = await import('@forge/kvs');
+  return (await kvs.get<ReminderState>(`fairreply-reminded-${issueKey}`)) ?? null;
+}
+
+export async function writeReminderState(issueKey: string, state: ReminderState): Promise<void> {
+  const { kvs } = await import('@forge/kvs');
+  await kvs.set(`fairreply-reminded-${issueKey}`, state);
+}

@@ -1,8 +1,8 @@
-import { findRecentIssues, listMirroredCases, mirrorCase, postInternalComment, readCaseProperty, readMirroredCase } from './jira/store';
+import { findRecentIssues, listMirroredCases, mirrorCase, postInternalComment, readCaseProperty, readMirroredCase, readReminderState, writeReminderState } from './jira/store';
 import { logInfo } from './log';
 import { analyseIssueNow, persistCase } from './runtime';
 import { SWEEP_ANALYSE_LIMIT, SWEEP_JQL, SWEEP_PAGE_SIZE } from './workflow/intake';
-import { reminderText, shouldRemind } from './workflow/remind';
+import { reminderKey, reminderPhase, reminderText, shouldRemind } from './workflow/remind';
 
 /**
  * Five-minute sweep, the shortest Forge scheduledTrigger interval.
@@ -108,12 +108,22 @@ async function copyStoredCaseToMirror(issueKey: string): Promise<'mirrored' | 'p
   }
 }
 
-async function remindDueCases(): Promise<void> {
+/** Claim-before-post: the sent marker is saved first, so any later failure leaves at most one note. */
+export async function remindDueCases(): Promise<void> {
   const now = new Date();
   const rows = await listMirroredCases();
   for (const row of rows) {
-    if (!shouldRemind(row.record, now)) continue;
-    await postInternalComment(row.issueKey, reminderText(row.record, row.issueKey));
-    await persistCase(row.issueKey, { ...row.record, remindedAt: now.toISOString() });
+    try {
+      const phase = reminderPhase(row.record, now);
+      if (!phase || !shouldRemind(row.record, now)) continue;
+      const key = reminderKey(row.record, phase);
+      const state = await readReminderState(row.issueKey);
+      if (state && (state.keys.includes(key) || now.getTime() - new Date(state.lastAt).getTime() < 24 * 60 * 60 * 1000)) continue;
+      await writeReminderState(row.issueKey, { keys: [...(state?.keys ?? []), key], lastAt: now.toISOString() });
+      await postInternalComment(row.issueKey, reminderText(row.record, row.issueKey));
+      await persistCase(row.issueKey, { ...row.record, remindedAt: now.toISOString() });
+    } catch (error) {
+      logInfo({ stage: 'remind-skip', issueKey: row.issueKey, error: error instanceof Error ? error.message : 'remind-failed' });
+    }
   }
 }
