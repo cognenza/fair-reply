@@ -6,3 +6,9 @@ dist/
 *.log
 uploads/
 agent-tools/
+.npmrc
+*.pem
+*.key
+*.p12
+credentials*.json
+.credentials.json

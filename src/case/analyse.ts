@@ -17,11 +17,34 @@ export interface TicketInput {
   previous?: FairReplyCase | null;
 }
 
+/**
+ * Most characters of customer text one analysis reads: summary, description, then customer comments, in that order.
+ * The rules read the filing, which comes first. The bound keeps a very long request inside a function's time limit.
+ */
+export const ANALYSIS_TEXT_LIMIT = 20_000;
+
+/** Most characters of public agent replies one coverage check reads. The newest replies are kept. */
+export const REPLY_TEXT_LIMIT = 20_000;
+
 export function ticketText(input: Pick<TicketInput, 'summary' | 'description' | 'customerComments'>): string {
   return [input.summary, input.description, ...(input.customerComments ?? [])]
     .map((part) => part.trim())
     .filter(Boolean)
-    .join('\n');
+    .join('\n')
+    .slice(0, ANALYSIS_TEXT_LIMIT);
+}
+
+/** The newest replies whose total length stays inside REPLY_TEXT_LIMIT, in their original order. */
+export function boundedReplies(replies: readonly string[]): string[] {
+  const kept: string[] = [];
+  let budget = REPLY_TEXT_LIMIT;
+  for (let index = replies.length - 1; index >= 0 && budget > 0; index -= 1) {
+    const reply = replies[index] ?? '';
+    const part = reply.length <= budget ? reply : reply.slice(0, budget);
+    kept.unshift(part);
+    budget -= part.length;
+  }
+  return kept;
 }
 
 export async function analyseTicket(input: TicketInput): Promise<FairReplyCase> {
@@ -48,7 +71,7 @@ export async function analyseTicket(input: TicketInput): Promise<FairReplyCase> 
 
   const points = isComplaint ? extractPoints(text, detection) : [];
   const replies = input.agentPublicReplies ?? [];
-  const coverage = explainCoverage(points, replies);
+  const coverage = explainCoverage(points, boundedReplies(replies));
   const answered = coverage.map((row) => row.answered);
   const replyFragments = coverage.map((row) => row.fragment);
   const deadline = deadlineFor(input.created, category);

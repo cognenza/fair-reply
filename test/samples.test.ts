@@ -5,10 +5,11 @@ import { SWEEP_JQL } from '../src/workflow/intake';
 import { SERVICE_PROJECT_LINE } from '../src/workflow/projectScope';
 import { FakeJira, fakeRoute } from './support/fakeJira';
 
-const mocks = vi.hoisted(() => ({ requestJira: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requestJira: vi.fn(), userRequestJira: vi.fn() }));
 
 vi.mock('@forge/api', () => ({
   asApp: () => ({ requestJira: mocks.requestJira }),
+  asUser: () => ({ requestJira: mocks.userRequestJira }),
   route: (strings: TemplateStringsArray, ...values: unknown[]) => fakeRoute(strings, ...values),
 }));
 
@@ -133,6 +134,8 @@ describe('Create sample requests, clicked and confirmed more than once', () => {
     jira.add({ key: 'ITS-6275', summary: 'A request that was already in the project' });
     mocks.requestJira.mockReset();
     mocks.requestJira.mockImplementation(jira.requestJira);
+    mocks.userRequestJira.mockReset();
+    mocks.userRequestJira.mockImplementation(jira.userRequestJira);
   });
 
   function labelled(): string[] {

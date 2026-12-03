@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import { createDemoSamples } from './demo/jira';
 import type { RegisterState } from './register/model';
 import { PROJECT_KEY_PATTERN, readRegister, registerView } from './register/read';
+import { callerAccountId, canCreateIssuesIn, searchAsCaller } from './security/access';
 import { isServiceDeskProject, SERVICE_PROJECT_LINE } from './workflow/projectScope';
 
 const resolver = new Resolver();
@@ -36,7 +37,7 @@ resolver.define('getRegister', async ({ payload, context }) => {
   }
   const state = stateFrom(payload);
   try {
-    const read = await readRegister({ projectKey, state });
+    const read = await readRegister({ projectKey, state }, searchAsCaller(callerAccountId(context)));
     const table = registerView(read.entries, new Date(), state, read.more);
     return {
       error: null as string | null,
@@ -64,6 +65,10 @@ resolver.define('createSamples', async ({ payload, context }) => {
     return { error: 'Open this page from a project. Nothing was created.', created: [], skipped: [], existing: [], message: 'Nothing was created.' };
   }
   try {
+    if (!(await canCreateIssuesIn(projectKey))) {
+      const message = 'You do not have permission to create work items in this project. Nothing was created.';
+      return { error: message, created: [] as string[], skipped: [] as string[], existing: [] as string[], message };
+    }
     return await createDemoSamples(projectKey, knownKeysFrom(payload, projectKey));
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not create the samples.';

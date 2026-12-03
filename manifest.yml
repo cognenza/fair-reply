@@ -57,6 +57,12 @@ modules:
         - avi:jira:updated:issue
       filter:
         ignoreSelf: true
+    # Removes the KVS copy, reminder marker, and index entry of a deleted work item.
+    # Same read:jira-work scope as the events above. No new scope.
+    - key: fair-reply-forget
+      function: forget-issue
+      events:
+        - avi:jira:deleted:issue
 
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/consumer/
   # Queue name must match Queue({ key }) in src/runtime.ts.
@@ -318,6 +324,8 @@ modules:
       handler: actions.confirmComplaint
     - key: register-resolver
       handler: register.handler
+    - key: forget-issue
+      handler: cleanup.handler
 
 resources:
   - key: panel

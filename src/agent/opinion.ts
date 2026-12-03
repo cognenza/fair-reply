@@ -1,4 +1,4 @@
-import { applyConfirmation } from '../case/analyse';
+import { ANALYSIS_TEXT_LIMIT, applyConfirmation } from '../case/analyse';
 import type { FairReplyCase } from '../case/types';
 import { detectByRules, scoreSentence } from '../detect/rules';
 import { splitSentences } from '../text/sentences';
@@ -15,7 +15,8 @@ export interface SecondOpinion {
 }
 
 /** Numbered sentences and the current rules decision. Never writes a case. */
-export function secondOpinionFromText(text: string): SecondOpinion {
+export function secondOpinionFromText(fullText: string): SecondOpinion {
+  const text = fullText.slice(0, ANALYSIS_TEXT_LIMIT);
   const detection = detectByRules(text);
   return {
     changed: false,

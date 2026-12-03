@@ -37,7 +37,7 @@ const RULES: readonly Rule[] = [
 
   { id: 'es-charged', weight: 3, re: /\b(me habeis cobrado|cobrado dos veces|me habeis facturado)\b/ },
   { id: 'es-sigo-sin', weight: 3, re: /\bsigo sin\b/ },
-  { id: 'es-llevo-sin', weight: 3, re: /\bllevo\b.+\bsin\b/ },
+  { id: 'es-llevo-sin', weight: 3, re: /\bllevo\b.{1,300}\bsin\b/ },
   { id: 'es-nadie', weight: 3, re: /\bnadie (coge|responde|contesta)\b/ },
   { id: 'es-harto', weight: 3, re: /\b(estoy harto|estamos hartos|harta de llamar)\b/ },
   { id: 'es-outage', weight: 3, re: /\b(sin agua|sin luz|sin suministro|sin electricidad|corte de luz|corte de agua|corte de gas)\b/ },
@@ -54,7 +54,7 @@ const RULES: readonly Rule[] = [
   { id: 'en-billed', weight: 3, re: /\bkeep being billed\b/ },
   { id: 'en-ignored', weight: 3, re: /\bignored (for|since)\b/ },
   { id: 'es-passing', weight: 3, re: /\b(seguido pasando|no reconozco|no coincide|sin calefaccion|lleva cortada)\b/ },
-  { id: 'es-waiting', weight: 3, re: /\b(escribo otra vez|tecnico no vino|sigo esperando|llevo desde\b.+\besperando)\b/ },
+  { id: 'es-waiting', weight: 3, re: /\b(escribo otra vez|tecnico no vino|sigo esperando|llevo desde\b.{1,300}\besperando)\b/ },
   { id: 'en-money-back', weight: 3, re: /\b(kept taking|money back|do not recognise|does not line up)\b/ },
   { id: 'en-outage-broad', weight: 3, re: /\b(no heating|have had no heating|cut off|water supply was interrupted)\b/ },
   { id: 'en-again', weight: 3, re: /\b(writing again|i am writing again|engineer missed|missed both|still waiting)\b/ },
@@ -68,7 +68,7 @@ const RULES: readonly Rule[] = [
   {
     id: 'defective-provision',
     weight: 5,
-    re: /\b(nunca se realiz\w*|seguis (enviando|cargando)|no sale agua|no ha llegado|sigue sin arreglar|sigue apagand\w*|sin servicio|sin electricidad|tarifa superior|no acudio|nadie aviso\w*|faltan\b.+\bincluid\w*|rechaza mis credenciales|have never been made available|missed the booked|absent from this invoice|higher than the contract|same broken|cannot make or receive|still leaks|was not delivered|not delivered to me|collected twice|has stopped completely|has failed on every|still invoicing|lacks the accessory|unusable since|has been off)\b/,
+    re: /\b(nunca se realiz\w*|seguis (enviando|cargando)|no sale agua|no ha llegado|sigue sin arreglar|sigue apagand\w*|sin servicio|sin electricidad|tarifa superior|no acudio|nadie aviso\w*|faltan\b.{1,300}\bincluid\w*|rechaza mis credenciales|have never been made available|missed the booked|absent from this invoice|higher than the contract|same broken|cannot make or receive|still leaks|was not delivered|not delivered to me|collected twice|has stopped completely|has failed on every|still invoicing|lacks the accessory|unusable since|has been off)\b/,
   },
 
   { id: 'weak-unhappy-es', weight: 2, re: /\bno estoy contento\b/ },
@@ -79,7 +79,7 @@ const RULES: readonly Rule[] = [
 const HOW_TO = /^(¿\s*)?(como|cual|cuando|donde|how do i|how can i|what are|what is|where can|can you confirm|can you tell)\b/;
 const THANKS = /^(thanks|thank you|gracias)\b/;
 const MENTION = /\b(palabra queja|la palabra queja|word complaint|heading says|the word complaint)\b/;
-const RHETORICAL = /\b(si esto fuera una queja|if this were a (formal )?complaint|no vengo a poner una queja|not here to (file|make)( a)?( formal)? complaint|not saying it is wrong|no afirmo que este mal|mi unica queja|my only complaint|he leido una resena|una resena que dice|i saw a review|la palabra\b.+\breclamacion|lleva tilde|uses the word complaint|the word complaint|no estoy notificando un problema|not reporting anything wrong|no me ha ocurrido)\b/;
+const RHETORICAL = /\b(si esto fuera una queja|if this were a (formal )?complaint|no vengo a poner una queja|not here to (file|make)( a)?( formal)? complaint|not saying it is wrong|no afirmo que este mal|mi unica queja|my only complaint|he leido una resena|una resena que dice|i saw a review|la palabra\b.{1,300}\breclamacion|lleva tilde|uses the word complaint|the word complaint|no estoy notificando un problema|not reporting anything wrong|no me ha ocurrido)\b/;
 const DENIAL = /\b(no es una queja|no es una reclamacion|ninguna queja|no tengo ninguna queja|not a complaint|this is not a complaint|no formal complaint|no complaint|i have no formal complaint|i have no complaint)\b/;
 const ONLY_ASKING = /\b(only asking|solo quiero informacion|just have a question|i just have a question|solo tengo una pregunta)\b/;
 const COMPLAINT_WORD = /\b(queja|reclamacion|reclamo|complaint)\b/;
@@ -209,7 +209,7 @@ function asksForRemedy(sentence: string): boolean {
   if (isSuppressed(folded) || deniesDefect(folded)) return false;
   if (/\b(claiming|i claim)\b/.test(folded) && /\bcompensation\b/.test(folded)) return true;
   if (/\b(expect a credit|expect you to pay|want compensation|asking for compensation|compensate me|want this fixed)\b/.test(folded)) return true;
-  if (/\b(please refund|refund the|refund it|want the\b.+\bback)\b/.test(folded)) return true;
+  if (/\b(please refund|refund the|refund it|want the\b.{1,300}\bback)\b/.test(folded)) return true;
   if (/\b(removed from (?:my |the )?bill|take it off|charges removed|correct the bill|fee removed)\b/.test(folded)) return true;
   if (/\bi(?:'|’)d like\b/.test(folded) && /\b(removed|refund|reissued)\b/.test(folded)) return true;
   if (/\bi need the\b/.test(folded) && /\b(removed|refund)\b/.test(folded)) return true;
@@ -347,8 +347,8 @@ function customerDisowns(text: string): boolean {
 
 function stripQuotations(text: string): string {
   return text
-    .replace(/«[^»]*»/g, ' ')
-    .replace(/“[^”]*”/g, ' ')
+    .replace(/«[^«»]*»/g, ' ')
+    .replace(/“[^“”]*”/g, ' ')
     .replace(/"[^"]*"/g, ' ')
     .replace(/'[^']{12,}'/g, ' ');
 }

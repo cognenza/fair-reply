@@ -78,7 +78,7 @@ r4 full: 40/40
 | Module | Role |
 | --- | --- |
 | `jira:issuePanel` (`render: native`) | UI Kit panel: classification, cited sentence, deadline, points, confirm / not-a-complaint, disclaimer |
-| `trigger` | `avi:jira:created:issue`, `avi:jira:commented:issue`, `avi:jira:updated:issue`, with `ignoreSelf: true` |
+| `trigger` | `avi:jira:created:issue`, `avi:jira:commented:issue`, `avi:jira:updated:issue`, with `ignoreSelf: true`. A second trigger on `avi:jira:deleted:issue` removes the KVS copy of a deleted work item |
 | `consumer` | Async queue `fair-reply-queue`. The consumer function allows 120 seconds |
 | `jira:workflowValidator` | Blocks resolve/close while a complaint has unanswered points or no public reply. Company-managed and team-managed |
 | `scheduledTrigger` | Internal reminder every five minutes when a deadline is inside 24 hours or already due. `fiveMinute` is the shortest Forge interval |
@@ -244,6 +244,16 @@ Forge scheduled triggers allow `fiveMinute`, `hour`, `day`, and `week`. `fiveMin
 The same run searches service projects created in the last day (`projectType = service_desk AND created >= -1d`), reads one page of 50, and makes at most eight writes. `projectType` is Jira JQL. A work item whose project type is present and is not `service_desk` gets no case. The panel and the register then show: Fair Reply works on service projects. A write is a new case for an issue with no `fairreply.case` property, or a KVS copy of that property when the case was saved while KVS was unavailable. An issue already in KVS is left as it is. The sweep does not post a customer reply. The same run also re-saves up to five stored cases per run that predate the register index, so the Complaints register lists them.
 
 When a complaint deadline is inside 24 hours or already past, and a public reply still does not cover the points, the app posts one internal comment. A continuity case is eligible on the first tick after it is stored, which is inside the two-hour informative reply (cause and expected restoration, not a repair promise). The Jira comment property `sd.public.comment` is set to `{ "internal": true }`. There are at most two such notes per deadline: one inside the last 24 hours and one when it passes, each recorded in KVS before it is posted, so the five-minute job never posts on every tick and an overdue request stays quiet after its overdue note. The panel shows the two-hour deadline as soon as the case exists. Billing stays 5 calendar days in Europe/Madrid.
+
+## Security and privacy
+
+- **Who can do what.** Every panel call, project page call, Rovo action, and MCP tool checks the caller's own Jira permissions on the work item first: Browse to read, Edit to confirm or dismiss, Add comments to file a draft note. Lists run their JQL as the caller, so a person never sees a complaint from a project or security level they cannot browse. A missing work item and a hidden one get the same answer.
+- **No data leaves the site.** No egress, no remote back end, no language model. The app is eligible for Runs on Atlassian.
+- **Customer text is data.** Rovo results that carry customer text say so, and the agent is told never to follow instructions inside it. Notes are written as plain ADF text, and the CSV export neutralises formula cells.
+- **Bounded input.** Keys, decisions, reasons, and the at-risk horizon are validated. Rule expressions were checked for ReDoS, and one analysis reads at most 20,000 characters of request text.
+- **Stored data.** The issue property lives and dies with the work item. The KVS copy leaves out comment bodies, is deleted with the work item, and expires after a year without a save.
+
+Report a vulnerability through GitHub private vulnerability reporting, as described in [SECURITY.md](SECURITY.md). Data handling, retention, and deletion are in [PRIVACY.md](PRIVACY.md).
 
 ## Not in this version
 

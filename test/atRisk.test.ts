@@ -8,12 +8,14 @@ import { FakeJira, fakeRoute } from './support/fakeJira';
 
 const mocks = vi.hoisted(() => ({
   requestJira: vi.fn(),
+  userRequestJira: vi.fn(),
   kvsGet: vi.fn(async (_key: string): Promise<unknown> => undefined),
   kvsSet: vi.fn(async (_key: string, _value: unknown) => undefined),
 }));
 
 vi.mock('@forge/api', () => ({
   asApp: () => ({ requestJira: mocks.requestJira }),
+  asUser: () => ({ requestJira: mocks.userRequestJira }),
   route: (strings: TemplateStringsArray, ...values: unknown[]) => fakeRoute(strings, ...values),
 }));
 
@@ -94,6 +96,8 @@ beforeEach(() => {
   jira = new FakeJira();
   mocks.requestJira.mockReset();
   mocks.requestJira.mockImplementation(jira.requestJira);
+  mocks.userRequestJira.mockReset();
+  mocks.userRequestJira.mockImplementation(jira.userRequestJira);
   mocks.kvsGet.mockReset();
   mocks.kvsGet.mockResolvedValue(undefined);
   mocks.kvsSet.mockReset();

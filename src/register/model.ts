@@ -145,7 +145,12 @@ export interface RegisterJqlOptions {
 }
 
 /** One JQL builder for the register page and for Complaints Officer. A null project key reads every service project. */
+/** Same pattern as PROJECT_KEY_PATTERN in read.ts. Checked here too, because this is where a key enters JQL. */
+const JQL_PROJECT_KEY = /^[A-Z][A-Z0-9]+$/;
+
 export function registerJql(projectKey: string | null, state: RegisterFilter, options: RegisterJqlOptions = {}): string {
+  if (projectKey !== null && !JQL_PROJECT_KEY.test(projectKey)) throw new Error('Invalid project key.');
+  if (!['all', 'open', ...REGISTER_STATES].includes(state)) throw new Error('Invalid register state.');
   const clauses: string[] = [];
   if (projectKey) clauses.push(`project = "${projectKey}"`);
   if (!projectKey || options.serviceProjectsOnly) clauses.push('projectType = service_desk');
@@ -155,7 +160,12 @@ export function registerJql(projectKey: string | null, state: RegisterFilter, op
   return `${clauses.join(' AND ')} ORDER BY fairReplyDeadline ASC`;
 }
 
-function csvCell(value: string): string {
+/**
+ * A spreadsheet runs a cell that starts with = + - @ tab or carriage return as a formula.
+ * Such a cell gets a leading apostrophe so it opens as text (OWASP CSV injection guidance).
+ */
+function csvCell(raw: string): string {
+  const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }

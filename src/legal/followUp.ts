@@ -9,7 +9,7 @@ import { fold } from '../text/sentences';
  */
 const LATER_ACTION = /\b(cambio de tarifa|cambiar la tarifa|tariff change|cambio de titular|dar de baja|solicito la baja|solicitar la baja|baja del contrato|baja del suministro|cancel(?:ar|acion|lation)|fault report|aviso de averia)\b/;
 const IMMEDIATE = /\b(horario|opening hours|office hours|gracias|thank you|thanks)\b/;
-const HOW_TO = /(^|\n)\s*(?:¿\s*)?(?:como|how do i|how can i|what is|where can|where do i)\b/;
+const HOW_TO = /(?:^|\n)[^\S\n]*(?:¿\s*)?(?:como|how do i|how can i|what is|where can|where do i)\b/;
 /** Scheduled altas, bajas, holder changes, and future tariff switches. Not a current cut. */
 const CONTRACT_ADMIN = /\b(cambio de tarifa|cambiar la tarifa|tariff change|cambio de titular|dar de baja|solicito la baja|solicitar la baja|baja del contrato|baja del suministro)\b/;
 /** A fault report can be a continuity follow-up when categorize() already says outage. */

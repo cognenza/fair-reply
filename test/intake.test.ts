@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { caseStorageKey, KVS_INDEX_KEY } from '../src/case/types';
+import { MIRROR_TTL } from '../src/jira/store';
 import { CREATE_FETCH_RETRY_DELAY_SECONDS, CREATE_FETCH_RETRY_LIMIT, CREATED_ISSUE_EVENT, SWEEP_ANALYSE_LIMIT, SWEEP_JQL, SWEEP_PAGE_SIZE } from '../src/workflow/intake';
 
 const mocks = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ vi.mock('@forge/events', () => ({
 
 vi.mock('@forge/api', () => ({
   asApp: () => ({ requestJira: mocks.requestJira }),
+  asUser: () => ({ requestJira: mocks.requestJira }),
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
     strings.reduce((sum, part, index) => sum + part + (values[index] ?? ''), ''),
 }));
@@ -256,7 +258,7 @@ describe('scheduled sweep', () => {
     expect(propertyPuts).not.toContain('SUP-OVERFLOW');
     expect(commentReads).not.toContain('SUP-OLD');
     const caseWrites = mocks.kvsSet.mock.calls.filter((call) => call[0] === caseStorageKey('SUP-OLD'));
-    expect(caseWrites).toEqual([[caseStorageKey('SUP-OLD'), stored]]);
+    expect(caseWrites).toEqual([[caseStorageKey('SUP-OLD'), stored, { ttl: MIRROR_TTL }]]);
     expect(mocks.kvsSet.mock.calls.some((call) => call[0] === caseStorageKey('SUP-KEPT'))).toBe(false);
   });
 

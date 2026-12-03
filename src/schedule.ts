@@ -117,7 +117,8 @@ const INDEX_BACKFILL_PER_RUN = 5;
 async function backfillRegisterIndex(issueKey: string, record: FairReplyCase): Promise<FairReplyCase> {
   let indexed = record;
   try {
-    indexed = withRegisterIndex(record);
+    // The KVS copy leaves out comment bodies, so the issue property is the source when it exists.
+    indexed = withRegisterIndex((await readCaseProperty(issueKey)) ?? record);
     await persistCase(issueKey, indexed);
     logInfo({ stage: 'index-backfill', issueKey });
   } catch (error) {
@@ -149,7 +150,8 @@ export async function remindDueCases(): Promise<void> {
       if (state && (state.keys.includes(key) || now.getTime() - new Date(state.lastAt).getTime() < 24 * 60 * 60 * 1000)) continue;
       await writeReminderState(row.issueKey, { keys: [...(state?.keys ?? []), key], lastAt: now.toISOString() });
       await postInternalComment(row.issueKey, reminderText(row.record, row.issueKey));
-      await persistCase(row.issueKey, { ...row.record, remindedAt: now.toISOString() });
+      const current = (await readCaseProperty(row.issueKey)) ?? row.record;
+      await persistCase(row.issueKey, { ...current, remindedAt: now.toISOString() });
     } catch (error) {
       logInfo({ stage: 'remind-skip', issueKey: row.issueKey, error: error instanceof Error ? error.message : 'remind-failed' });
     }

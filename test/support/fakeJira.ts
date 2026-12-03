@@ -46,6 +46,61 @@ export class FakeJira {
   searchStatus = 200;
   /** False leaves newly created issues out of search, as an index that has not caught up would. */
   indexNewIssues = true;
+  /** Work items the person behind the call cannot browse. A user search leaves them out. */
+  readonly hiddenFromCaller = new Set<string>();
+  /** Work items the person can see but not edit. */
+  readonly callerCannotEdit = new Set<string>();
+  /** Work items the person can see but not comment on. */
+  readonly callerCannotComment = new Set<string>();
+  callerCanCreateIssues = true;
+  /** How acting as the person behaves: normally, throwing as Forge does without user consent, or with an error status. */
+  callerAuth: 'ok' | 'throws' | number = 'ok';
+  /** Status of the app-side bulk permission check. */
+  bulkCheckStatus = 200;
+  /** Account ids the app-side bulk permission check was asked about. */
+  readonly bulkChecks: Array<string | undefined> = [];
+  private readonly ids = new Map<string, number>();
+
+  idOf(key: string): number {
+    if (!this.ids.has(key)) this.ids.set(key, 10_001 + this.ids.size);
+    return this.ids.get(key) as number;
+  }
+
+  private keyOfId(id: number): string | undefined {
+    for (const [key, value] of this.ids) if (value === id) return key;
+    return undefined;
+  }
+
+  private callerHas(key: string, permission: string): boolean {
+    if (!this.issues.has(key) || this.hiddenFromCaller.has(key)) return false;
+    if (permission === 'EDIT_ISSUES') return !this.callerCannotEdit.has(key);
+    if (permission === 'ADD_COMMENTS') return !this.callerCannotComment.has(key);
+    return permission === 'BROWSE_PROJECTS';
+  }
+
+  /** The same Jira, called as the person behind the request (`asUser`). */
+  readonly userRequestJira = async (url: string, init?: { method?: string; body?: string }): Promise<Response> => {
+    if (this.callerAuth === 'throws') throw new Error('NEEDS_AUTHENTICATION_ERR');
+    if (typeof this.callerAuth === 'number') return http(this.callerAuth);
+    const path = decodeURIComponent(String(url));
+    if (path.includes('/rest/api/3/mypermissions')) {
+      const params = new URLSearchParams(path.split('?')[1] ?? '');
+      const wanted = (params.get('permissions') ?? '').split(',').filter(Boolean);
+      const issueKey = params.get('issueKey');
+      if (issueKey) {
+        if (!this.issues.has(issueKey)) return http(404);
+        return http(200, { permissions: Object.fromEntries(wanted.map((p) => [p, { havePermission: this.callerHas(issueKey, p) }])) });
+      }
+      return http(200, { permissions: Object.fromEntries(wanted.map((p) => [p, { havePermission: p === 'CREATE_ISSUES' ? this.callerCanCreateIssues : true }])) });
+    }
+    if (path.includes('/search/jql')) {
+      const response = await this.requestJira(url, init);
+      if (!response.ok) return response;
+      const body = (await response.json()) as { issues: Array<{ key: string }> };
+      return http(200, { ...body, issues: body.issues.filter((issue) => !this.hiddenFromCaller.has(issue.key)) });
+    }
+    return this.requestJira(url, init);
+  };
   issueTypes = [{ id: '10001', name: 'Service Request', subtask: false }];
 
   add(...issues: FakeIssue[]): this {
@@ -94,6 +149,22 @@ export class FakeJira {
   readonly requestJira = async (url: string, init?: { method?: string; body?: string }): Promise<Response> => {
     const method = init?.method ?? 'GET';
     const path = String(url);
+    if (path.includes('/rest/api/3/permissions/check')) {
+      const body = JSON.parse(init?.body ?? '{}') as { accountId?: string; projectPermissions?: Array<{ issues?: number[]; permissions?: string[] }> };
+      this.bulkChecks.push(body.accountId);
+      if (this.bulkCheckStatus !== 200) return http(this.bulkCheckStatus);
+      const entry = body.projectPermissions?.[0] ?? {};
+      return http(200, {
+        projectPermissions: (entry.permissions ?? []).map((permission) => ({
+          permission,
+          issues: (entry.issues ?? []).filter((id) => {
+            const key = this.keyOfId(id);
+            return key !== undefined && this.callerHas(key, permission);
+          }),
+          projects: [],
+        })),
+      });
+    }
     if (path.includes('/search/jql')) {
       const body = JSON.parse(init?.body ?? '{}') as { jql?: string; maxResults?: number; properties?: string[] };
       this.searches.push(body.jql ?? '');
@@ -104,6 +175,7 @@ export class FakeJira {
       return http(200, {
         isLast: page.length === matched.length,
         issues: page.map((issue) => ({
+          id: String(this.idOf(issue.key)),
           key: issue.key,
           fields: { summary: issue.summary },
           properties: wantsCase && issue.property ? { 'fairreply.case': issue.property } : {},
@@ -144,6 +216,7 @@ export class FakeJira {
       return http(200, { comments, total: comments.length });
     }
     return http(200, {
+      id: String(this.idOf(issue.key)),
       key: issue.key,
       fields: {
         summary: issue.summary,

@@ -1,4 +1,6 @@
 import type { FairReplyCase } from '../case/types';
+import { stripUnsafeCharacters } from '../security/input';
+import { boundedReplies } from '../case/analyse';
 import { explainCoverage, formatCheckedDidNotCover, unansweredPoints } from '../detect/coverage';
 
 export interface NormalizedComment {
@@ -16,7 +18,7 @@ const NO_PUBLIC =
   'Resolve/close is blocked. State: Uncovered points. This complaint has no public reply. Decision support only, not legal advice.';
 
 function pointLabel(points: string[], point: string): string {
-  const inner = point.trim().replace(/[.!?…]+$/u, '');
+  const inner = point.trim().replace(/(?<![.!?…])[.!?…]+$/u, '');
   return `point ${points.indexOf(point) + 1} (${inner})`;
 }
 
@@ -36,7 +38,7 @@ export function evaluateClose(record: FairReplyCase | null, comments: Normalized
 
   const liveReplies = comments?.filter((comment) => comment.public && comment.author === 'agent').map((comment) => comment.body) ?? null;
   const hasPublic = liveReplies ? liveReplies.length > 0 : record.hasPublicReply;
-  const coverage = liveReplies ? explainCoverage(record.points, liveReplies) : null;
+  const coverage = liveReplies ? explainCoverage(record.points, boundedReplies(liveReplies)) : null;
   const answered = coverage ? coverage.map((row) => row.answered) : record.answered;
 
   const missing = unansweredPoints(record.points, answered);
@@ -86,8 +88,12 @@ export function adfToText(node: unknown): string {
   return `${own}${children}`.trim();
 }
 
+/**
+ * Plain text to an ADF document of paragraphs with text nodes only: no marks, links, or mentions,
+ * so markdown, wiki markup, or a mention typed by a customer stays literal text in the note.
+ */
 export function textToAdf(text: string): { type: 'doc'; version: 1; content: Array<{ type: 'paragraph'; content: Array<{ type: 'text'; text: string }> }> } {
-  const lines = text.split('\n').filter((line) => line.length > 0);
+  const lines = stripUnsafeCharacters(text.replace(/\r\n?/g, '\n')).split('\n').filter((line) => line.length > 0);
   return {
     type: 'doc',
     version: 1,

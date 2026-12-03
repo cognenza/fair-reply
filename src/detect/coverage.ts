@@ -103,7 +103,7 @@ function replyClauses(replies: string[]): ReplyClause[] {
       const trimmed = sentence.trim();
       if (!trimmed) return [];
       return trimmed
-        .split(/\s+\by\b\s+|\s+\band\b\s+/)
+        .split(/(?<!\s)\s+(?:y|and)\s+/)
         .map((clause) => clause.trim())
         .filter((clause) => clause.length > 0)
         .map((clause) => ({ clause, sentence: trimmed }));
