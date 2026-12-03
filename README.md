@@ -36,7 +36,7 @@ Walk one synthetic ticket. Summary: `Duda sobre mi factura`. Description: the `e
 
 ## What you can run without a Jira site
 
-The deadline engine, the rules detector, reply coverage, the validator decision, and the panel model are plain TypeScript. They do not call Jira, Rovo, or Forge LLM.
+The deadline engine, the rules detector, reply coverage, the validator decision, and the panel model are plain TypeScript. They do not call Jira or Rovo, and they call no language model.
 
 ```bash
 npm install
@@ -243,8 +243,8 @@ Forge scheduled triggers allow `fiveMinute`, `hour`, `day`, and `week`. `fiveMin
 
 The same run searches service projects created in the last day (`projectType = service_desk AND created >= -1d`), reads one page of 50, and makes at most eight writes. `projectType` is Jira JQL. A work item whose project type is present and is not `service_desk` gets no case. The panel and the register then show: Fair Reply works on service projects. A write is a new case for an issue with no `fairreply.case` property, or a KVS copy of that property when the case was saved while KVS was unavailable. An issue already in KVS is left as it is. The sweep does not post a customer reply.
 
-When a complaint deadline is inside 24 hours or already past, and a public reply still does not cover the points, the app posts one internal comment. A continuity case is eligible on the first tick after it is stored, which is inside the two-hour informative reply (cause and expected restoration, not a repair promise). The Jira comment property `sd.public.comment` is set to `{ "internal": true }`. A further reminder waits 20 hours, so the five-minute job does not post on every tick. The panel shows the two-hour deadline as soon as the case exists. Billing stays 5 calendar days in Europe/Madrid.
+When a complaint deadline is inside 24 hours or already past, and a public reply still does not cover the points, the app posts one internal comment. A continuity case is eligible on the first tick after it is stored, which is inside the two-hour informative reply (cause and expected restoration, not a repair promise). The Jira comment property `sd.public.comment` is set to `{ "internal": true }`. There are at most two such notes per deadline: one inside the last 24 hours and one when it passes, each recorded in KVS before it is posted, so the five-minute job never posts on every tick and an overdue request stays quiet after its overdue note. The panel shows the two-hour deadline as soon as the case exists. Billing stays 5 calendar days in Europe/Madrid.
 
 ## Not in this version
 
-No Customer Service Management modules, no Teamwork Graph, no Marketplace listing, no UK DISP behaviour, no external service, and no stored credentials. Forge LLM stays off unless you set the variable above.
+No Customer Service Management modules, no Teamwork Graph, no Marketplace listing, no UK DISP behaviour, no external service, and no stored credentials. Classification is rules only: no language model is called.

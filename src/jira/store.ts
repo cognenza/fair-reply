@@ -164,11 +164,15 @@ export async function postInternalComment(issueKey: string, text: string): Promi
   if (!response.ok) throw new Error(`Could not post an internal comment on ${issueKey} (${response.status})`);
 }
 
+/** Index writes are read-modify-write, so two cases saved at once can drop a key. Re-read and add again, a few times. */
+const INDEX_VERIFY_ATTEMPTS = 3;
+
 export async function mirrorCase(issueKey: string, record: FairReplyCase): Promise<void> {
   const { kvs } = await import('@forge/kvs');
   await kvs.set(caseStorageKey(issueKey), record);
-  const index = (await kvs.get<{ issueKeys: string[] }>(KVS_INDEX_KEY)) ?? { issueKeys: [] };
-  if (!index.issueKeys.includes(issueKey)) {
+  for (let attempt = 0; attempt < INDEX_VERIFY_ATTEMPTS; attempt += 1) {
+    const index = (await kvs.get<{ issueKeys: string[] }>(KVS_INDEX_KEY)) ?? { issueKeys: [] };
+    if (index.issueKeys.includes(issueKey)) return;
     index.issueKeys.push(issueKey);
     await kvs.set(KVS_INDEX_KEY, index);
   }
@@ -179,17 +183,23 @@ export async function readMirroredCase(issueKey: string): Promise<FairReplyCase 
   return (await kvs.get<FairReplyCase>(caseStorageKey(issueKey))) ?? null;
 }
 
+/** Cases are read in small parallel batches so the five-minute run stays short as the list grows. */
+const MIRROR_READ_BATCH = 10;
+
 export async function listMirroredCases(): Promise<Array<{ issueKey: string; record: FairReplyCase }>> {
   const { kvs } = await import('@forge/kvs');
   const index = (await kvs.get<{ issueKeys: string[] }>(KVS_INDEX_KEY)) ?? { issueKeys: [] };
   const rows: Array<{ issueKey: string; record: FairReplyCase }> = [];
-  for (const issueKey of index.issueKeys) {
-    const record = await kvs.get<FairReplyCase>(caseStorageKey(issueKey));
-    if (record) rows.push({ issueKey, record });
+  for (let start = 0; start < index.issueKeys.length; start += MIRROR_READ_BATCH) {
+    const batch = index.issueKeys.slice(start, start + MIRROR_READ_BATCH);
+    const records = await Promise.all(batch.map((issueKey) => kvs.get<FairReplyCase>(caseStorageKey(issueKey))));
+    batch.forEach((issueKey, position) => {
+      const record = records[position];
+      if (record) rows.push({ issueKey, record });
+    });
   }
   return rows;
 }
-
 export interface ReminderState {
   keys: string[];
   lastAt: string;

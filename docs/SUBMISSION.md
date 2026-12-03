@@ -1,6 +1,6 @@
 # Fair Reply — Codegeist 2026 submission notes
 
-Author: Chevlume. Project name: Fair Reply. These notes are ready to paste into Devpost. They do not mean the form has been submitted, that a YouTube video exists, or that an installation link has been created. This repository was not published and its visibility was not changed.
+Author: Chevlume. Project name: Fair Reply. These notes are ready to paste into Devpost. The state of the submission itself (form, video link, installation link) is kept on Devpost, not in this file. The source is public at github.com/chevlume/fair-reply.
 
 Rules quoted below were read from [Codegeist 2026 official rules](https://codegeist2026.devpost.com/rules) and the [overview](https://codegeist2026.devpost.com/) on 13 November 2026. The older URL `https://codegeist.devpost.com/rules` still presented Codegeist 2024 text. Use the 2026 URL.
 
@@ -50,7 +50,7 @@ On a Jira Service Management work item, Fair Reply reads the request and shows o
 
 A person confirms or overrules the reading only with a written reason. Confirming does not restart the clock. The acknowledgement draft is customer text in Spanish (usted) or English, matching a clear filing language, plus a separate agent note. The draft is not sent. Article 13.6 and 13.7 reminders are advisory and do not by themselves block Resolve. If an admin has added the workflow validator to Resolve or Close, those transitions are blocked while points are open. Until a validator check has been recorded, the panel states that conditional. It does not read the workflow.
 
-Complaints Officer, a Rovo agent, can report status, list stored complaints inside a horizon, check coverage, and draft an acknowledgement. A fifth action files that draft as an internal note only after the person asks and confirms. It does not send a customer reply and it does not resolve.
+Complaints Officer, a Rovo agent, can report status, list stored complaints inside a horizon, check coverage, and draft an acknowledgement. Further actions file that draft as an internal note only after the person asks and confirms, list the numbered sentences with the rule signal on each (`second-opinion`, read only), and record a person's confirm or dismiss with a required reason (`confirm-complaint`). None sends a customer reply or resolves a work item. The same seven actions are also declared as a `rovo:skill` and as a `rovo:mcp` server (both Preview modules).
 
 ### How we built it
 
@@ -86,11 +86,11 @@ Justification: the audience is a service team handling customer complaints under
 
 Best Agents — Rovo/Assignable agents.
 
-Justification: the manifest declares `rovo:agent` Complaints Officer with four actions: get complaint status, list at-risk complaints, check reply coverage, and draft acknowledgement. The actions read the same case as the panel and do not send a reply.
+Justification: the manifest declares `rovo:agent` Complaints Officer with seven actions: get complaint status, list at-risk complaints, check reply coverage, draft acknowledgement, save the draft as an internal note, second opinion, and confirm complaint. The actions read the same case as the panel and do not send a reply.
 
 Not entered, and why:
 
-- Best app with Atlassian MCP: no `rovo:mcp` module.
+- Best app with Atlassian MCP: the manifest declares `rovo:mcp` (`Fair Reply tools`) with the same seven actions and a `skills/complaint-handling/SKILL.md` file. It has not been exercised from an external MCP client, so it is a decision for the owner whether to enter it.
 - Best apps with Teamwork Graph integration: no Teamwork Graph API.
 - Best Marketplace published app: not published and not submitted for listing.
 - “Runs on Atlassian” is not one of the four bonus prizes on the 2026 rules page. For the record, this manifest does not declare external fetch. It stores the case in an issue property and in Forge KVS. That is not a claim to a prize the 2026 page does not list.
@@ -132,11 +132,11 @@ Official limit, from the 2026 rules: the video should be less than five minutes,
 - [ ] Owner confirms the project was not built with financial or preferential support from Atlassian or Devpost.
 - [ ] `forge register` on the owner’s machine. Do not deploy the placeholder app id.
 - [ ] `forge deploy`, then install. After the `storage:app` scope, `forge install --upgrade`.
-- [ ] `forge lint` passes on that machine. It was not run in the environment that wrote this file, because the Forge CLI was not installed there.
+- [ ] `forge lint` reports no issues (run on 3 Dec 2026).
 - [ ] Create the distribution installation link. Paste it over `[INSTALL_LINK]`.
 - [ ] Record the video from this script, in English, under five minutes, with the app actually working. Upload it as public on YouTube. Paste the URL.
 - [ ] Testing instructions in the form match the video, including the company-managed validator step if the video shows a blocked Resolve.
-- [ ] Category: Apps for Specialized Industries. Bonus: Best Agents. Do not tick MCP, Teamwork Graph, or Marketplace.
+- [ ] Category: Apps for Specialized Industries. Bonus: Best Agents. Do not tick Teamwork Graph or Marketplace. MCP only if the owner decides to claim it (see above).
 - [ ] Devpost text in English. Author name on the form: Chevlume.
 - [ ] Link the public repository in the submission. The rules quoted above do not require a repo, so the installation link is still required.
 - [ ] Do not describe the current 40/40 eval lines as blind.
