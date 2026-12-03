@@ -23,7 +23,7 @@ export interface FairReplyCase {
   hasPublicReply: boolean;
   /** Public comment bodies already included in this case, in read order. */
   analysedPublicComments?: string[];
-  engine: 'rules' | 'llm';
+  engine: 'rules';
   needsHumanReview: boolean;
   remindedAt: string | null;
   /** When the workflow validator function last ran on this case. Null until an admin's transition invokes it. */

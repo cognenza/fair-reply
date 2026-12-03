@@ -198,6 +198,34 @@ describe('panel and project page', () => {
     expect(result.error).toMatch(/permission/);
     expect(jira.created).toEqual([]);
   });
+
+  it('creates sample requests for an admin whom Forge cannot act as, after an app-side check, and refuses an unknown caller', async () => {
+    const { handler } = await import('../src/register');
+    const call = handler as unknown as (request: unknown) => Promise<{ created: string[]; error: string | null }>;
+    const request = (context: object) => ({ call: { functionKey: 'createSamples', payload: {} }, context: { ...context, extension: { project: { key: 'FRT', type: 'service_desk' } } } });
+    jira.callerAuth = 'throws';
+    const anonymous = await call(request({}));
+    expect(anonymous.created).toEqual([]);
+    expect(anonymous.error).toMatch(/permission/);
+    jira.callerCanCreateIssues = false;
+    const refused = await call(request(AGENT));
+    expect(refused.created).toEqual([]);
+    expect(jira.bulkChecks).toContain(AGENT.principal.accountId);
+    jira.callerCanCreateIssues = true;
+    jira.callerAuth = 401;
+    const allowed = await call(request(AGENT));
+    expect(allowed.error ?? null).toBeNull();
+    expect(allowed.created.length).toBeGreaterThan(0);
+  });
+
+  it('analyses new sample requests at once, because the product trigger ignores work items the app creates', async () => {
+    const { handler } = await import('../src/register');
+    const call = handler as unknown as (request: unknown) => Promise<{ created: string[]; error: string | null }>;
+    const result = await call({ call: { functionKey: 'createSamples', payload: {} }, context: { ...AGENT, extension: { project: { key: 'DEMO', type: 'service_desk' } } } });
+    expect(result.created).toHaveLength(3);
+    const states = Object.fromEntries(result.created.map((key) => [jira.issues.get(key)?.summary, jira.issues.get(key)?.property?.fairReplyState]));
+    expect(states).toEqual({ 'Duda sobre mi factura': 'uncovered', Horario: 'not-complaint', 'Cambio de tarifa': 'not-complaint' });
+  });
 });
 
 describe('input validation and output encoding', () => {
@@ -334,8 +362,11 @@ describe('manifest and agent instructions', () => {
   });
 
   it('keeps the detector rules only, with no model switch', () => {
-    for (const file of ['manifest.yml', 'src/case/analyse.ts', 'src/detect/rules.ts', 'src/runtime.ts']) {
-      expect(readFileSync(file, 'utf8')).not.toMatch(/FAIR_REPLY_LLM/);
+    const modelSwitch = new RegExp(['FAIR', 'REPLY', 'LLM'].join('_'));
+    for (const file of ['manifest.yml', 'src/case/analyse.ts', 'src/case/types.ts', 'src/detect/rules.ts', 'src/runtime.ts']) {
+      const source = readFileSync(file, 'utf8');
+      expect(source).not.toMatch(modelSwitch);
+      expect(source).not.toMatch(/@forge\/llm|'llm'/);
     }
   });
 });

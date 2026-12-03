@@ -10,7 +10,23 @@ Author: Chevlume. License: MIT (see `LICENSE`). This repository was written for 
 
 UK DISP complaint-handling timeframes are not implemented. They are a roadmap item only.
 
-## Judge path (about 90 seconds)
+## Quick start for judges (about 5 minutes)
+
+Video (2:58): https://youtu.be/7tXRRewuxpg. The installation link and the full testing instructions are in the Devpost submission.
+
+1. Install Fair Reply from the installation link on a Jira Service Management Cloud site where you are an admin. No API token, no external service, no configuration value.
+2. Open a service project, then its **Complaints register** project page, tab **Setup & demo**, and select **Create sample requests**. Three synthetic requests appear: `Duda sobre mi factura` (a billing complaint filed as a question), `Horario` and `Cambio de tarifa` (not complaints).
+3. Open `Duda sobre mi factura` and the **Fair Reply** panel. Expect **Complaint with clock** and **Uncovered points**, the quoted sentence, a 5-day billing deadline in Europe/Madrid time, and two open points.
+4. Post a public comment that answers one point (`Hemos abonado los 48 € del recibo duplicado de marzo.`), then another (`Adjuntamos la factura corregida.`). The panel moves to **Ready to close**.
+5. With Rovo on the site, ask **Complaints Officer**: "Which complaints are close to their deadline?"
+
+| Panel on a work item | Complaints register | Complaints Officer in Rovo chat |
+| --- | --- | --- |
+| ![Fair Reply panel: Uncovered points, Complaint with clock, the quoted sentence and the billing deadline](docs/images/panel.png) | ![Complaints register sorted by deadline](docs/images/register.png) | ![Complaints Officer second opinion in Rovo chat, answered in the language of the request](docs/images/rovo.png) |
+
+All three captures are from the deployed app on test sites, with synthetic requests only.
+
+## Scores and a walk-through
 
 The honest blind scores are frozen. They are not the later regression numbers.
 

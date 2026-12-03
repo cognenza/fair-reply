@@ -1,11 +1,15 @@
 import Resolver from '@forge/resolver';
 import { createDemoSamples } from './demo/jira';
+import { analyseIssueNow } from './runtime';
 import type { RegisterState } from './register/model';
 import { PROJECT_KEY_PATTERN, readRegister, registerView } from './register/read';
 import { callerAccountId, canCreateIssuesIn, searchAsCaller } from './security/access';
 import { isServiceDeskProject, SERVICE_PROJECT_LINE } from './workflow/projectScope';
 
 const resolver = new Resolver();
+
+/** Time the sample button may spend analysing new samples, well inside the resolver time limit. */
+const SAMPLE_ANALYSIS_BUDGET_MS = 10_000;
 
 function projectFrom(context: unknown): { key: string | null; type: string | null } {
   const project = (context as { extension?: { project?: { key?: string; type?: string } } } | undefined)?.extension?.project;
@@ -65,11 +69,19 @@ resolver.define('createSamples', async ({ payload, context }) => {
     return { error: 'Open this page from a project. Nothing was created.', created: [], skipped: [], existing: [], message: 'Nothing was created.' };
   }
   try {
-    if (!(await canCreateIssuesIn(projectKey))) {
+    if (!(await canCreateIssuesIn(projectKey, callerAccountId(context)))) {
       const message = 'You do not have permission to create work items in this project. Nothing was created.';
       return { error: message, created: [] as string[], skipped: [] as string[], existing: [] as string[], message };
     }
-    return await createDemoSamples(projectKey, knownKeysFrom(payload, projectKey));
+    const result = await createDemoSamples(projectKey, knownKeysFrom(payload, projectKey));
+    // The product trigger ignores work items the app creates, so analyse the new samples now instead of
+    // waiting for the five-minute sweep. Best effort: a sample that fails here is picked up by the sweep.
+    const stopAt = Date.now() + SAMPLE_ANALYSIS_BUDGET_MS;
+    for (const key of result.created) {
+      if (Date.now() > stopAt) break;
+      await analyseIssueNow(key).catch(() => undefined);
+    }
+    return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not create the samples.';
     return { error: message, created: [] as string[], skipped: [] as string[], existing: [] as string[], message };

@@ -8,7 +8,7 @@ export interface Detection {
   category: ComplaintCategory;
   ambiguous: boolean;
   needsHumanReview: boolean;
-  engine: 'rules' | 'llm';
+  engine: 'rules';
   ruleId: string | null;
 }
 
@@ -19,7 +19,7 @@ interface Rule {
 }
 
 /**
- * Weights: 5 explicit complaint, 3 hidden complaint, 2 ambiguous (human / optional LLM).
+ * Weights: 5 explicit complaint, 3 hidden complaint, 2 ambiguous (left to a person).
  * A how-to question or a thank-you note cannot become a complaint on a weak hit.
  */
 const RULES: readonly Rule[] = [

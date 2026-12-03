@@ -90,14 +90,40 @@ export async function checkIssueAccess(issueKey: string, accountId: string | nul
 
 /**
  * Can the person behind this call create work items in the project? Sample requests are work items the app creates,
- * so only someone who could create them by hand may ask for them. Only checked as that person; no fallback.
+ * so only someone who could create them by hand may ask for them. Checked as that person first; when Forge cannot
+ * act as them, with an app-side permission check for their account id, as for work items. When neither check can run, the answer is no.
  */
-export async function canCreateIssuesIn(projectKey: string): Promise<boolean> {
+export async function canCreateIssuesIn(projectKey: string, accountId: string | null = null): Promise<boolean> {
+  let response: Awaited<ReturnType<ReturnType<typeof asUser>['requestJira']>> | null = null;
   try {
-    const response = await asUser().requestJira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES`);
+    response = await asUser().requestJira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES`);
+  } catch {
+    response = null;
+  }
+  if (response && response.status !== 401) {
     if (!response.ok) return false;
     const body = (await response.json()) as { permissions?: Record<string, { havePermission?: boolean }> };
     return body.permissions?.CREATE_ISSUES?.havePermission === true;
+  }
+  return appSideProjectCheck(projectKey, accountId, 'CREATE_ISSUES');
+}
+
+async function appSideProjectCheck(projectKey: string, accountId: string | null, permission: 'CREATE_ISSUES'): Promise<boolean> {
+  if (!accountId) return false;
+  try {
+    const project = await asApp().requestJira(route`/rest/api/3/project/${projectKey}`);
+    if (!project.ok) return false;
+    const id = Number(((await project.json()) as { id?: unknown }).id);
+    if (!Number.isSafeInteger(id)) return false;
+    const response = await asApp().requestJira(route`/rest/api/3/permissions/check`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId, projectPermissions: [{ projects: [id], permissions: [permission] }] }),
+    });
+    if (!response.ok) return false;
+    const body = (await response.json()) as { projectPermissions?: Array<{ permission?: string; projects?: unknown[] }> };
+    const entry = (body.projectPermissions ?? []).find((candidate) => candidate.permission === permission);
+    return (entry?.projects ?? []).map(Number).includes(id);
   } catch {
     return false;
   }

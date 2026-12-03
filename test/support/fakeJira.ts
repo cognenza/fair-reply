@@ -150,7 +150,7 @@ export class FakeJira {
     const method = init?.method ?? 'GET';
     const path = String(url);
     if (path.includes('/rest/api/3/permissions/check')) {
-      const body = JSON.parse(init?.body ?? '{}') as { accountId?: string; projectPermissions?: Array<{ issues?: number[]; permissions?: string[] }> };
+      const body = JSON.parse(init?.body ?? '{}') as { accountId?: string; projectPermissions?: Array<{ issues?: number[]; projects?: number[]; permissions?: string[] }> };
       this.bulkChecks.push(body.accountId);
       if (this.bulkCheckStatus !== 200) return http(this.bulkCheckStatus);
       const entry = body.projectPermissions?.[0] ?? {};
@@ -161,7 +161,7 @@ export class FakeJira {
             const key = this.keyOfId(id);
             return key !== undefined && this.callerHas(key, permission);
           }),
-          projects: [],
+          projects: permission === 'CREATE_ISSUES' && this.callerCanCreateIssues ? (entry.projects ?? []) : [],
         })),
       });
     }
@@ -183,12 +183,12 @@ export class FakeJira {
       });
     }
     const projectKey = path.match(/\/rest\/api\/3\/project\/([^/?]+)/)?.[1];
-    if (projectKey) return http(200, { projectTypeKey: this.projectType(projectKey), issueTypes: this.issueTypes });
+    if (projectKey) return http(200, { id: String(20_000 + projectKey.length), key: projectKey, projectTypeKey: this.projectType(projectKey), issueTypes: this.issueTypes });
     if (path.endsWith('/rest/api/3/issue') && method === 'POST') {
-      const fields = (JSON.parse(init?.body ?? '{}') as { fields: { project: { key: string }; summary: string; labels?: string[] } }).fields;
+      const fields = (JSON.parse(init?.body ?? '{}') as { fields: { project: { key: string }; summary: string; description?: unknown; labels?: string[] } }).fields;
       const highest = Math.max(0, ...[...this.issues.keys()].filter((key) => projectOf(key) === fields.project.key).map(numberOf));
       const key = `${fields.project.key}-${highest + 1}`;
-      this.add({ key, summary: fields.summary, labels: fields.labels ?? [], searchable: this.indexNewIssues });
+      this.add({ key, summary: fields.summary, description: fields.description as string | undefined, labels: fields.labels ?? [], searchable: this.indexNewIssues });
       this.created.push(key);
       return http(201, { key });
     }

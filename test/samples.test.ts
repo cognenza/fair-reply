@@ -13,6 +13,8 @@ vi.mock('@forge/api', () => ({
   route: (strings: TemplateStringsArray, ...values: unknown[]) => fakeRoute(strings, ...values),
 }));
 
+vi.mock('@forge/kvs', () => ({ kvs: { get: async () => undefined, set: async () => undefined, delete: async () => undefined } }));
+
 const types = [{ id: '10001', name: 'Task', subtask: false }];
 
 describe('service project scope', () => {
