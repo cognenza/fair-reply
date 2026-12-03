@@ -63,6 +63,9 @@ const RULES: readonly Rule[] = [
   { id: 'money-wrong', weight: 5, re: /\b(cargo|charge|debit)\b.{0,48}\b(esta mal|is wrong|indebido|undue)\b/ },
   { id: 'give-back', weight: 5, re: /\b(devuelv\w*|reintegro|return the extra)\b/ },
   { id: 'supply-down', weight: 3, re: /\b(no tenemos gas|se fue la luz|a oscuras|estuvo cortada|has been off|no gas|in the dark|went out at)\b/ },
+  { id: 'service-down', weight: 3, re: /\b(has been down|have been down|has stopped working|keeps dropping|not working since|sigue sin funcionar|no funciona desde|lleva caido|esta caido desde)\b/ },
+  { id: 'repeat-contact', weight: 3, re: /\b(called|phoned|written|emailed|contacted you)\b.{0,24}\b(two|three|four|five|several|many|multiple|\d+) times\b|\b(he llamado|he escrito|os he llamado|os he escrito)\b.{0,24}\b(dos|tres|cuatro|cinco|varias|muchas) veces\b/ },
+  { id: 'no-answer-yet', weight: 3, re: /\b(still no (answer|reply|response|solution)|(nobody|no one) has (fixed|answered|replied|called back|come)|nadie lo ha arreglado|sigo sin respuesta)\b/ },
   { id: 'stuck', weight: 3, re: /\b(sigue parado|nadie tramita|still stuck|nobody is processing)\b/ },
   { id: 'protest', weight: 5, re: /\b(protesta|written protest)\b/ },
   {
