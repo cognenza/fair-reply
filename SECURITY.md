@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Report suspected vulnerabilities privately through GitHub private vulnerability reporting: open the **Security** tab of [chevlume/fair-reply](https://github.com/chevlume/fair-reply), then choose **Report a vulnerability**. Do not open a public issue, pull request, or discussion for a suspected vulnerability.
+Report suspected vulnerabilities privately through GitHub private vulnerability reporting: open the **Security** tab of [cognenza/fair-reply](https://github.com/cognenza/fair-reply), then choose **Report a vulnerability**. Do not open a public issue, pull request, or discussion for a suspected vulnerability.
 
 The maintainer is Chevlume. Please include:
 

@@ -40,4 +40,4 @@ Fair Reply sends nothing outside the Atlassian site. Where data is hosted follow
 
 ## Contact
 
-Privacy questions and security reports: GitHub private vulnerability reporting on [chevlume/fair-reply](https://github.com/chevlume/fair-reply) (Security tab). Maintainer: Chevlume.
+Privacy questions and security reports: GitHub private vulnerability reporting on [cognenza/fair-reply](https://github.com/cognenza/fair-reply) (Security tab). Maintainer: Chevlume.
