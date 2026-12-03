@@ -55,6 +55,9 @@ const ECHO_PARTICIPLE = new Set([
   'read', 'seen', 'noted', 'received', 'mentioned', 'reviewed', 'checked',
 ]);
 
+/** English results whose participle does not end in -ed: we have paid, has been sent. */
+const IRREGULAR_RESULT = new Set(['paid', 'sent', 'made', 'given', 'done', 'taken', 'found', 'kept', 'built']);
+
 export interface PointCoverage {
   point: string;
   answered: boolean;
@@ -202,7 +205,7 @@ export function hasDecision(sentence: string): boolean {
   const presentResult = folded.split(/[^a-z]+/).some((word) => /(amos|emos|imos)$/.test(word) && word.length > 5 && !PRESENT_ECHO.has(word));
   if (presentResult) return true;
   if (!RESULT_AUX.test(folded)) return false;
-  return governedParticiples(folded).some((word) => word.length > 4 && /(ado|ada|ido|ida|ed)$/.test(word) && !ECHO_PARTICIPLE.has(word));
+  return governedParticiples(folded).some((word) => !ECHO_PARTICIPLE.has(word) && (IRREGULAR_RESULT.has(word) || (word.length > 4 && /(ado|ada|ido|ida|ed)$/.test(word))));
 }
 
 /**

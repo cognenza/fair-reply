@@ -1,5 +1,7 @@
 import { findRecentIssues, listMirroredCases, mirrorCase, postInternalComment, readCaseProperty, readMirroredCase, readReminderState, writeReminderState } from './jira/store';
+import type { FairReplyCase } from './case/types';
 import { logInfo } from './log';
+import { withRegisterIndex } from './register/model';
 import { analyseIssueNow, persistCase } from './runtime';
 import { SWEEP_ANALYSE_LIMIT, SWEEP_JQL, SWEEP_PAGE_SIZE } from './workflow/intake';
 import { reminderKey, reminderPhase, reminderText, shouldRemind } from './workflow/remind';
@@ -108,11 +110,37 @@ async function copyStoredCaseToMirror(issueKey: string): Promise<'mirrored' | 'p
   }
 }
 
+/** A case stored before the register index existed has no index fields, so the register cannot list it. Re-store a few per run. */
+const INDEX_BACKFILL_PER_RUN = 5;
+
+/** Re-save a case with its index fields. A failure is logged and the KVS copy is still marked, so one bad work item cannot block the others. */
+async function backfillRegisterIndex(issueKey: string, record: FairReplyCase): Promise<FairReplyCase> {
+  let indexed = record;
+  try {
+    indexed = withRegisterIndex(record);
+    await persistCase(issueKey, indexed);
+    logInfo({ stage: 'index-backfill', issueKey });
+  } catch (error) {
+    logInfo({ stage: 'index-backfill-skip', issueKey, error: error instanceof Error ? error.message : 'backfill-failed' });
+    try {
+      await mirrorCase(issueKey, indexed);
+    } catch {
+      // The next run tries again.
+    }
+  }
+  return indexed;
+}
+
 /** Claim-before-post: the sent marker is saved first, so any later failure leaves at most one note. */
 export async function remindDueCases(): Promise<void> {
   const now = new Date();
   const rows = await listMirroredCases();
+  let backfilled = 0;
   for (const row of rows) {
+    if (typeof row.record.isComplaint === 'boolean' && row.record.fairReplyState === undefined && backfilled < INDEX_BACKFILL_PER_RUN) {
+      backfilled += 1;
+      row.record = await backfillRegisterIndex(row.issueKey, row.record);
+    }
     try {
       const phase = reminderPhase(row.record, now);
       if (!phase || !shouldRemind(row.record, now)) continue;

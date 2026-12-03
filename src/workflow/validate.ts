@@ -20,8 +20,8 @@ function pointLabel(points: string[], point: string): string {
   return `point ${points.indexOf(point) + 1} (${inner})`;
 }
 
-function replyChecked(sentence: string | null): string {
-  if (!sentence) return 'No public reply was checked.';
+function replyChecked(sentence: string | null, hasPublic: boolean): string {
+  if (!sentence) return hasPublic ? 'No public reply sentence addresses it.' : 'No public reply was checked.';
   return formatCheckedDidNotCover(sentence);
 }
 
@@ -42,7 +42,7 @@ export function evaluateClose(record: FairReplyCase | null, comments: Normalized
   const missing = unansweredPoints(record.points, answered);
   const listed = missing.map((point) => {
     const row = coverage?.find((item) => item.point === point);
-    return `${pointLabel(record.points, point)}. ${replyChecked(row?.fragment ?? null)}`;
+    return `${pointLabel(record.points, point)}. ${replyChecked(row?.fragment ?? null, hasPublic)}`;
   }).join(' ');
 
   if (!hasPublic) {
