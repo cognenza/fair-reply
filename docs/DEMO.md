@@ -20,7 +20,7 @@ Validator name: **Block resolve while complaint points are unanswered**. `jira:w
 
 Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `storage:app`.
 
-Other modules: issue events `avi:jira:created:issue`, `avi:jira:commented:issue`, `avi:jira:updated:issue` (ignore self), queue consumer `fair-reply-queue`, scheduled trigger interval `fiveMinute`, Rovo agent **Complaints Officer**.
+Other modules: issue events `avi:jira:created:issue`, `avi:jira:commented:issue`, `avi:jira:updated:issue` (ignore self), queue consumer `fair-reply-queue`, scheduled trigger interval `hour`, Rovo agent **Complaints Officer**.
 
 ## Install
 

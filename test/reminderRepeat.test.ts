@@ -47,21 +47,21 @@ describe('reminder is not repeated', () => {
     }
   }
 
-  it('posts one note over many five-minute runs once the deadline has passed', async () => {
+  it('posts one note over many hourly runs once the deadline has passed', async () => {
     mocks.requestJira.mockImplementation(async () => http(200));
-    await ticks('2026-12-02T20:00:00.000Z', 288, 5); // 24 hours of runs
+    await ticks('2026-12-02T20:00:00.000Z', 24, 60); // 24 hours of runs
     expect(comments()).toBe(1);
   });
 
   it('still posts only one when saving the case property fails after the comment', async () => {
     mocks.requestJira.mockImplementation(async (_u: string, init?: { method?: string }) => (init?.method === 'PUT' ? http(500) : http(200)));
-    await ticks('2026-12-02T20:00:00.000Z', 288, 5);
+    await ticks('2026-12-02T20:00:00.000Z', 24, 60);
     expect(comments()).toBe(1);
   });
 
   it('stays quiet in the following days for a case that was already reminded after its deadline', async () => {
     mocks.requestJira.mockImplementation(async () => http(200));
-    await ticks('2026-12-02T20:00:00.000Z', 3 * 24 * 12, 5);
+    await ticks('2026-12-02T20:00:00.000Z', 3 * 24, 60);
     expect(comments()).toBe(1);
   });
 });

@@ -39,7 +39,7 @@ describe('manifest', () => {
       'queue: fair-reply-queue',
       'jira:workflowValidator',
       'scheduledTrigger:',
-      'interval: fiveMinute',
+      'interval: hour',
       'rovo:agent:',
       'name: Complaints Officer',
       'get-complaint-status',
