@@ -90,12 +90,13 @@ modules:
         - team-managed
 
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/scheduled-trigger/
-  # Documented intervals are fiveMinute, hour, day, and week. fiveMinute is the shortest.
-  # An app may declare only one fiveMinute trigger. That cadence can post before a 2-hour continuity deadline.
+  # Documented intervals are fiveMinute, hour, day, and week.
+  # Hourly cadence keeps the KVS sweep inside the free monthly read allocation.
+  # That cadence can still post before a 2-hour continuity deadline when a run is on time.
   scheduledTrigger:
     - key: fair-reply-schedule
       function: remind-deadlines
-      interval: fiveMinute
+      interval: hour
 
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/
   # Name is 18 characters (limit 30). Needs a site with Rovo. See README.

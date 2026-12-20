@@ -352,7 +352,7 @@ describe('panel and reminders', () => {
     expect(shouldRemind(answered, close)).toBe(false);
   });
 
-  it('reminds a continuity case before the two-hour mark and not on the next five-minute tick', async () => {
+  it('reminds a continuity case before the two-hour mark and not on the next tick', async () => {
     const record = await analyseTicket({
       summary: 'Sin agua',
       description: 'Desde las siete no sale agua de ningún grifo y el suministro contratado sigue activo.',

@@ -23,7 +23,7 @@ Author: Chevlume. Licence: MIT (`LICENSE`). Rules read from the [Codegeist 2026 
 
 ## Main technology requirement
 
-A Forge app (manifest, Node.js 22 runtime) that integrates with Jira Service Management and Rovo: `jira:issuePanel` and `jira:projectPage` (UI Kit), `jira:entityProperty` (JQL index), `jira:workflowValidator`, product event triggers feeding a Forge queue consumer, a five-minute `scheduledTrigger`, Forge storage (issue property plus key-value store), `rovo:agent`, `action`, `rovo:skill` and `rovo:mcp`. Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `storage:app`. No remote back end, no egress, no language model, no API tokens.
+A Forge app (manifest, Node.js 22 runtime) that integrates with Jira Service Management and Rovo: `jira:issuePanel` and `jira:projectPage` (UI Kit), `jira:entityProperty` (JQL index), `jira:workflowValidator`, product event triggers feeding a Forge queue consumer, an hourly `scheduledTrigger`, Forge storage (issue property plus key-value store), `rovo:agent`, `action`, `rovo:skill` and `rovo:mcp`. Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `storage:app`. No remote back end, no egress, no language model, no API tokens.
 
 ## Rules checklist
 
@@ -36,5 +36,5 @@ A Forge app (manifest, Node.js 22 runtime) that integrates with Jira Service Man
 
 - The rules detector generalises poorly to wording it has not seen. First blind scores: 11/40, 14/40 and 17/40 on three held-out sets, and 12/26 complaints found with 2/18 false alarms on the English set r7. Later 40/40 and 26/26 lines are regression scores after the rules were generalised by class, not blind results.
 - Article 13.6 compares Spanish and English only. Articles 13.3 and 13.8 are not implemented. UK DISP timeframes are out of scope.
-- The shortest Forge schedule is five minutes, so reminders for a 2-hour clock can arrive up to five minutes late.
+- The schedule is hourly, so reminders for a 2-hour clock can arrive up to an hour late.
 - Decision support, not legal advice. A person confirms every result.

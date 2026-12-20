@@ -75,7 +75,7 @@ resolver.define('createSamples', async ({ payload, context }) => {
     }
     const result = await createDemoSamples(projectKey, knownKeysFrom(payload, projectKey));
     // The product trigger ignores work items the app creates, so analyse the new samples now instead of
-    // waiting for the five-minute sweep. Best effort: a sample that fails here is picked up by the sweep.
+    // waiting for the hourly sweep. Best effort: a sample that fails here is picked up by the sweep.
     const stopAt = Date.now() + SAMPLE_ANALYSIS_BUDGET_MS;
     for (const key of result.created) {
       if (Date.now() > stopAt) break;

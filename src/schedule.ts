@@ -7,7 +7,7 @@ import { SWEEP_ANALYSE_LIMIT, SWEEP_JQL, SWEEP_PAGE_SIZE } from './workflow/inta
 import { reminderKey, reminderPhase, reminderText, shouldRemind } from './workflow/remind';
 
 /**
- * Five-minute sweep, the shortest Forge scheduledTrigger interval.
+ * Hourly sweep, the Forge scheduledTrigger interval declared in the manifest.
  * First backfills recent work items that never received a case, then posts deadline notes.
  * The backfill runs even when the KVS mirror is unavailable.
  */

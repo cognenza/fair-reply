@@ -97,7 +97,7 @@ r4 full: 40/40
 | `trigger` | `avi:jira:created:issue`, `avi:jira:commented:issue`, `avi:jira:updated:issue`, with `ignoreSelf: true`. A second trigger on `avi:jira:deleted:issue` removes the KVS copy of a deleted work item |
 | `consumer` | Async queue `fair-reply-queue`. The consumer function allows 120 seconds |
 | `jira:workflowValidator` | Blocks resolve/close while a complaint has unanswered points or no public reply. Company-managed and team-managed |
-| `scheduledTrigger` | Internal reminder every five minutes when a deadline is inside 24 hours or already due. `fiveMinute` is the shortest Forge interval |
+| `scheduledTrigger` | Internal reminder every hour when a deadline is inside 24 hours or already due. The interval is `hour` |
 | `rovo:agent` | Name `Complaints Officer` (18 characters, limit 30) |
 | `action` | Read actions, `save-internal-draft`, `second-opinion`, `confirm-complaint` |
 | `rovo:skill` | Preview. `complaint-handling`, used by Complaints Officer. No new scope |
@@ -133,7 +133,7 @@ fairReplyState = "uncovered" ORDER BY fairReplyDeadline ASC
 
 `string` fields support `=` and `!=` only. `date` fields support comparison and `ORDER BY`. The Complaints register project page runs that search for the current project, shows at most 50 rows, and says so when more match. Export CSV reveals the same rows as text. UI Kit has no documented file-download API, so the person saves that text locally. A human dismissal stays in force until someone confirms the request again. In this demo the clock is counted from `fields.created`, not from the moment of classification, and only when that timestamp matches filing of a complete case.
 
-A copy of the case is also written to Forge KVS so the five-minute reminder can walk known work items. The issue property is what the panel, the validator, the register, and the Complaints Officer at-risk list read. `@forge/kvs` requires the `storage:app` scope. Without it, `kvs.set` fails with `PRINCIPAL_NOT_AUTHORIZED`, and the five-minute job fails in `listMirroredCases` before it can post. An existing install does not gain a new scope from deploy alone. After this change, run `forge deploy`, then `forge install --upgrade`.
+A copy of the case is also written to Forge KVS so the hourly reminder can walk known work items. The issue property is what the panel, the validator, the register, and the Complaints Officer at-risk list read. `@forge/kvs` requires the `storage:app` scope. Without it, `kvs.set` fails with `PRINCIPAL_NOT_AUTHORIZED`, and the hourly job fails in `listMirroredCases` before it can post. An existing install does not gain a new scope from deploy alone. After this change, run `forge deploy`, then `forge install --upgrade`.
 
 Scopes, all requested in the manifest: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `storage:app`. There is no Forge Remote backend and no API key.
 
@@ -255,11 +255,11 @@ The at-risk list is the Complaints register. `list-at-risk-complaints` runs the 
 
 ## Reminder
 
-Forge scheduled triggers allow `fiveMinute`, `hour`, `day`, and `week`. `fiveMinute` is the shortest interval the platform documents, and an app may declare only one trigger at that interval. This app uses that one `fiveMinute` trigger. An hourly tick can fall after the two-hour continuity window when a run is late or fails, and Forge does not retry a failed scheduled invocation.
+Forge scheduled triggers allow `fiveMinute`, `hour`, `day`, and `week`. This app uses `hour`. An hourly tick can fall after the two-hour continuity window when a run is late or fails, and Forge does not retry a failed scheduled invocation.
 
 The same run searches service projects created in the last day (`projectType = service_desk AND created >= -1d`), reads one page of 50, and makes at most eight writes. `projectType` is Jira JQL. A work item whose project type is present and is not `service_desk` gets no case. The panel and the register then show: Fair Reply works on service projects. A write is a new case for an issue with no `fairreply.case` property, or a KVS copy of that property when the case was saved while KVS was unavailable. An issue already in KVS is left as it is. The sweep does not post a customer reply. The same run also re-saves up to five stored cases per run that predate the register index, so the Complaints register lists them.
 
-When a complaint deadline is inside 24 hours or already past, and a public reply still does not cover the points, the app posts one internal comment. A continuity case is eligible on the first tick after it is stored, which is inside the two-hour informative reply (cause and expected restoration, not a repair promise). The Jira comment property `sd.public.comment` is set to `{ "internal": true }`. There are at most two such notes per deadline: one inside the last 24 hours and one when it passes, each recorded in KVS before it is posted, so the five-minute job never posts on every tick and an overdue request stays quiet after its overdue note. The panel shows the two-hour deadline as soon as the case exists. Billing stays 5 calendar days in Europe/Madrid.
+When a complaint deadline is inside 24 hours or already past, and a public reply still does not cover the points, the app posts one internal comment. A continuity case is eligible on the first tick after it is stored, which is inside the two-hour informative reply (cause and expected restoration, not a repair promise). The Jira comment property `sd.public.comment` is set to `{ "internal": true }`. There are at most two such notes per deadline: one inside the last 24 hours and one when it passes, each recorded in KVS before it is posted, so the hourly job never posts on every tick and an overdue request stays quiet after its overdue note. The panel shows the two-hour deadline as soon as the case exists. Billing stays 5 calendar days in Europe/Madrid.
 
 ## Security and privacy
 

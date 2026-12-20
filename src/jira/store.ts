@@ -246,7 +246,7 @@ export async function readMirroredCase(issueKey: string): Promise<FairReplyCase 
   return (await kvs.get<FairReplyCase>(caseStorageKey(issueKey))) ?? null;
 }
 
-/** Cases are read in small parallel batches so the five-minute run stays short as the list grows. */
+/** Cases are read in small parallel batches so the hourly run stays short as the list grows. */
 const MIRROR_READ_BATCH = 10;
 
 export async function listMirroredCases(): Promise<Array<{ issueKey: string; record: FairReplyCase }>> {
